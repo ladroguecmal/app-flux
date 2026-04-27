@@ -1,3 +1,182 @@
+# Flux de Pensées — Description complète du projet
+
+> Document de présentation destiné aux contributeurs potentiels
+> Version : avril 2026
+
+---
+
+## Vision
+
+**Flux de Pensées** est une application mobile pour capturer, organiser et sublimer ses pensées au quotidien. L'idée centrale : réduire au maximum la friction entre l'instant d'une pensée et sa mise en mémoire, dans une interface qui inspire autant qu'elle sert.
+
+L'app se veut à la fois un carnet intime numérique, un outil de réflexion personnelle, et à terme une plateforme partageable entre utilisateurs. L'objectif est une application puissante, bien pensée et fonctionnelle — qui ne dégoûte pas l'utilisateur par son inefficacité ou son visuel.
+
+---
+
+## État actuel — v3.3 (fonctionnel, APK Android disponible)
+
+L'application existe et est installable sur Android. Elle a été construite en HTML/CSS/JS vanilla avec Capacitor pour le packaging mobile. Elle constitue la base de travail sur laquelle la v4 sera construite.
+
+### Ce qui fonctionne bien aujourd'hui
+
+- Grille masonry à deux colonnes avec cartes animées
+- Saisie texte libre
+- Dictée vocale continue en français avec relance automatique
+- Système de tags libres et prédéfinis personnalisables
+- Filtrage par tag et recherche fulltext
+- Ajout d'image par pensée
+- Brouillon auto-sauvegardé avec badge et modal de reprise
+- Reformulation locale embarquée (sans internet, sans clé API)
+- Export .txt horodaté
+- 100% offline, stockage local
+
+### Limites actuelles à résoudre
+
+- Tout le code est dans un seul fichier de 1500 lignes — impossible à maintenir à plusieurs
+- Les images stockées en base64 saturent rapidement la mémoire locale (~5MB max)
+- Aucune synchronisation cloud — perte des données si changement de téléphone
+- Les transitions entre pages sont basiques
+- La page de création est trop lourde — trop d'étapes pour une simple pensée
+- La reformulation locale sonne artificielle — substitution de synonymes visible
+
+---
+
+## V4.0 — Ce qu'on construit
+
+### Stack technique (refonte complète)
+
+| Élément | Technologie | Pourquoi |
+|---|---|---|
+| Front-end | React | Composants réutilisables, code maintenable, ouvert aux contributeurs |
+| Build | Vite | Rapide, léger, déjà utilisé |
+| Mobile | Capacitor | Packaging Android et iOS, déjà en place |
+| Cloud | Supabase | Base de données, stockage images, authentification |
+| Auth | Google OAuth via Supabase | Connexion Google simple, multi-utilisateurs |
+| Style | CSS Modules | Styles scopés par composant, pas de conflits |
+
+Le passage à React permet de structurer le projet en composants indépendants, chacun dans son propre fichier. Un contributeur peut travailler sur la carte sans toucher à la navbar, sur le système audio sans toucher au stockage, etc.
+
+---
+
+### 1. Nouvelle expérience de capture — immersive et sans friction
+
+La page de création dédiée disparaît complètement. La capture se fait directement depuis la page principale, sans changer d'écran.
+
+**Déclenchement**
+Un clic sur le bouton + central fait apparaître un petit menu flottant au-dessus avec deux icônes uniquement : écriture et dictée vocale.
+
+**Mode écriture**
+L'écran des pensées s'assombrit. Un overlay noir flouté recouvre les cartes existantes. Un texte animé apparaît — "Veuillez écrire votre idée ici..." — qui se déplace doucement pour inviter à écrire. Le clavier s'ouvre automatiquement. L'utilisateur est dans une bulle d'écriture, sans distraction.
+
+Quand il valide, une transition s'anime : le texte se comprime et vient atterrir dans une nouvelle vignette qui apparaît dans la grille. L'overlay se dissout, on retrouve la page principale avec la nouvelle carte.
+
+**Mode dictée vocale**
+Même overlay immersif. Le micro s'active immédiatement, sans étape intermédiaire. Le visualiseur de volume est visible. L'utilisateur parle, arrête. Il choisit ensuite entre deux types de vignette : texte transcrit, ou pensée vocale avec audio intégré.
+
+---
+
+### 2. Navbar contextuelle — elle se transforme selon le contexte
+
+La barre de navigation ne disparaît pas pendant la création — ses trois boutons changent de rôle selon ce que l'utilisateur est en train de faire.
+
+**État normal — accueil**
+- Gauche : vue / grille
+- Centre : + ajouter une pensée
+- Droite : paramètres de l'app
+
+**État création — overlay actif**
+- Gauche : ajouter une image ou vidéo à la pensée en cours
+- Centre : valider et créer la vignette (le + se transforme)
+- Droite : supprimer / annuler la saisie en cours
+
+La transition entre les deux états est animée — les icônes se transforment, elles ne sautent pas.
+
+---
+
+### 3. Deux types de vignettes
+
+Les pensées ne sont plus toutes identiques visuellement. Chaque type a son propre langage visuel.
+
+**Vignette texte**
+Carte épurée, texte lisible en taille confortable, un tag discret en bas. Pas de labels verticaux, pas de date superposée. La date est accessible dans le détail.
+
+**Vignette vocale**
+Indicateur visuel distinctif — forme d'onde ou icône micro. Si transcription disponible : premiers mots visibles. Si audio pur : durée et icône de lecture.
+
+---
+
+### 4. Grille épurée
+
+On garde la grille 2 colonnes — c'est l'identité visuelle de l'app — mais on enlève ce qui nuit à la lisibilité :
+
+- Suppression des labels en écriture verticale sur les côtés des cartes
+- Suppression de la date superposée sur la carte
+- Variation de hauteur entre colonnes plus subtile
+- Police plus grande et plus lisible sur les cartes
+- Fond dark avec légère variation de profondeur
+
+---
+
+### 5. Compte utilisateur & synchronisation cloud
+
+Chaque utilisateur se connecte avec son compte Google. Ses pensées, tags et médias sont stockés dans son espace cloud personnel via Supabase.
+
+- Sauvegarde automatique et continue
+- Récupération complète sur un nouveau téléphone
+- Accès possible depuis un navigateur PC
+- Stockage des images dans Supabase Storage — plus de limite liée au localStorage
+- Base multi-utilisateurs prête pour une distribution publique
+
+---
+
+## Architecture du projet (React)
+
+```
+src/
+├── components/
+│   ├── Grid/          — grille et cartes
+│   ├── Capture/       — overlay de création, mode texte, mode vocal
+│   ├── Navbar/        — barre de navigation contextuelle
+│   ├── Modal/         — détail d'une pensée
+│   └── Settings/      — paramètres
+├── hooks/
+│   ├── useThoughts    — gestion des pensées (CRUD)
+│   ├── useAudio       — dictée vocale
+│   └── useSupabase    — connexion cloud
+├── lib/
+│   ├── supabase.js    — client Supabase
+│   └── storage.js     — logique de sauvegarde
+└── styles/            — variables CSS globales, thème
+```
+
+---
+
+## Ce qu'on cherche comme profils contributeurs
+
+- **Développeur React / JS** — composants, hooks, logique métier
+- **Intégration Supabase** — authentification, base de données, stockage
+- **Animation & transitions** — CSS avancé, expérience de capture immersive
+- **Build iOS** — portage Capacitor pour iPhone
+- **Design & UX** — affiner l'identité visuelle, cohérence des détails
+
+---
+
+## Philosophie du projet
+
+Une seule règle : chaque décision — technique ou visuelle — doit servir l'utilisateur qui veut capturer une pensée en 5 secondes. Si ça ralentit, ça dégage. Si ça inspire, ça reste.
+
+---
+
+*Projet personnel en cours de développement — ouvert à la collaboration.*
+*Maître d'œuvre technique : Claude (Anthropic)*
+[flux-de-pensees-description.md](https://github.com/user-attachments/files/27124505/flux-de-pensees-description.md)
+
+
+
+
+
+
+
 # Flux de Pensées v4 — Guide d'installation
 
 ## Structure des fichiers à placer dans ton projet
