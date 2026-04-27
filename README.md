@@ -183,24 +183,24 @@ Une seule règle : chaque décision — technique ou visuelle — doit servir l'
 
 ```
 flux-de-pensees-v4/
-├── index.html                          ← remplace celui existant (racine)
-├── vite.config.js                      ← remplace celui existant (racine)
-├── .env.example                        ← copie en .env et remplis (racine)
+├── index.html                         
+├── vite.config.js                     
+├── .env.example                      
 └── src/
-    ├── main.jsx                        ← remplace src/main.jsx
-    ├── App.jsx                         ← remplace src/App.jsx
-    ├── App.css                         ← nouveau fichier dans src/
+    ├── main.jsx                       
+    ├── App.jsx                        
+    ├── App.css                        
     ├── styles/
-    │   └── variables.css               ← nouveau dossier + fichier
+    │   └── variables.css              
     ├── lib/
-    │   ├── supabase.js                 ← nouveau dossier + fichier
+    │   ├── supabase.js                 
     │   └── storage.js
     ├── hooks/
-    │   ├── useThoughts.js              ← nouveau dossier + fichier
+    │   ├── useThoughts.js             
     │   └── useAudio.js
     └── components/
         ├── Grid/
-        │   ├── Grid.jsx                ← nouveau dossier + fichiers
+        │   ├── Grid.jsx                
         │   └── Grid.css
         ├── Capture/
         │   ├── Capture.jsx
