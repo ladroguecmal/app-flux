@@ -1,5 +1,5 @@
 {
-  "name": "flux-gt",
+  "name": "flux-wagon",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "shots": "node scripts/shots.mjs"
+    "wagon": "sh tools/build.sh"
   },
   "dependencies": {
     "three": "^0.187.0"
