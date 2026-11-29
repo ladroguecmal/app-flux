@@ -106,10 +106,10 @@ WALL_T = 0.07
 ROWS = (-0.40, -1.15)      # le dossier de chaque rangée (y)
 SEAT_X = (-0.33, 0.33)
 
-BODY_DROP = 0.16           # la caisse posée bas : le châssis juste au-dessus des tubes (racine abaissée d'autant)
+BODY_DROP = 0.12           # la caisse posée bas : le châssis juste au-dessus des tubes (racine abaissée d'autant)
 BOGIE_F = 0.62
-BOGIE_R = -1.64            # le bogie arrière dépasse derrière la cuve, avec l'attelage
-WHEEL_R = 0.13             # petites roues rentrées sous la sangle (juge, manche 6)
+BOGIE_R = -1.52            # le bogie arrière dépasse derrière la cuve, avec l'attelage
+WHEEL_R = 0.15             # petites roues rentrées sous la sangle (juge, manche 6)
 WHEEL_W = 0.07
 WHEEL_PITCH = 0.36
 ARCH = dict(y=BOGIE_F, z=0.30, R=0.42)   # le passage de roue avant dans le flanc du nez
@@ -358,7 +358,7 @@ def fillet(pts, r, n=6):
 # un léger bombé transversal ; le bord avant large, une lèvre étroite rabattue
 # vers le bas, avec une épaisseur visible ».
 TOPN = curve([(0.30, HOOD_TOP), (1.0, 1.035), (1.5, 0.925), (1.85, 0.805)], 0.3)   # s'incurve vers l'avant
-LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.64), (1.85, 0.705)], 0.25)   # face avant de 10 cm : ni lame ni bloc
+LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.66), (1.85, 0.74)], 0.25)   # face avant de 10 cm : ni lame ni bloc
 HWN = curve([(0.30, HALF_W + PROUD), (1.40, HALF_W + PROUD + 0.006), (1.85, HALF_W + PROUD + 0.014)], 0.3)
 CHAMF = curve([(0.30, 0.0), (0.55, 0.02), (1.85, 0.13)], 0.15)
 CROWN = 0.05               # le dessus : deux pans qui se rejoignent sur une crête centrale
@@ -585,22 +585,23 @@ def build_seats(shell, seat, restraint, interior):
             m = seat_frame(sx, yb)
             # Vrai wagon (photos du Carolina Cyclone) : une coque orange, et devant elle le gros
             # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
-            plate_y(bm_o, rounded(-0.205, 0.205, 0.62, 1.68, 0.04, 4), -0.045, 0.0, m=m)          # coque (vue de dos)
-            plate_y(bm_o, rounded(-0.215, 0.215, 1.58, 1.68, 0.012, 2, 0.002), 0.0, 0.11, m=m)   # calotte
-            plate_y(bm_b, rounded(-0.215, 0.215, 0.62, 1.58, 0.03, 3), 0.0, 0.12, m=m)          # rembourrage noir
+            # mesuré sur la planche côte à côte : les sièges dépassent de la paroi d'environ 0,4 × la paroi
+            plate_y(bm_o, rounded(-0.205, 0.205, 0.62, 1.55, 0.04, 4), -0.045, 0.0, m=m)          # coque (vue de dos)
+            plate_y(bm_o, rounded(-0.215, 0.215, 1.46, 1.55, 0.015, 2, 0.002), 0.0, 0.12, m=m)   # calotte
+            plate_y(bm_b, rounded(-0.215, 0.215, 0.62, 1.46, 0.03, 3), 0.0, 0.12, m=m)          # rembourrage noir
             for s in (-1, 1):
                 plate_y(bm_b, rounded(s * 0.215 - 0.03, s * 0.215 + 0.03, 0.66, 1.02, 0.02, 3), 0.05, 0.19, m=m)
             box(bm_b, (sx - 0.215, yb + 0.1, 0.63), (sx + 0.215, yb + 0.52, 0.72))                 # assise
             box(bm_i, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
             # harnais : un arceau en U renversé, détaché du dossier (un vide entre les deux) :
             # deux montants plats qui partent du haut du dossier, avancent, puis descendent
-            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.6), (0, 0.24, 1.58), (0, 0.27, 1.2), (0, 0.33, 0.84)], 0.07)], 0.095)
+            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.48), (0, 0.22, 1.46), (0, 0.26, 1.15), (0, 0.33, 0.84)], 0.07)], 0.095)
             for s in (-1, 1):
                 x = sx + s * 0.2
                 plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.036, x + 0.036)
                 # poignée en fil, de chaque côté, qui dépasse au-dessus de la paroi
                 xo = x + s * 0.03
-                tube(bm_r, fillet([(xo, yb + 0.27, 1.1), (xo + s * 0.07, yb + 0.27, 1.12), (xo + s * 0.07, yb + 0.27, 1.36), (xo, yb + 0.26, 1.38)], 0.025), 0.013, 8)
+                tube(bm_r, fillet([(xo, yb + 0.3, 1.24), (xo + s * 0.1, yb + 0.3, 1.26), (xo + s * 0.1, yb + 0.08, 1.42), (xo, yb + 0.06, 1.42)], 0.025), 0.014, 8)
             box(bm_r, (sx - 0.23, yb + 0.28, 0.8), (sx + 0.23, yb + 0.4, 0.89))                     # barre ventrale
     o = new_object("SeatCaps", bm_o, [shell])
     bevel(o, 0.004, 1, 25)
@@ -714,7 +715,7 @@ def build_coupler(mat):
 # Le tronçon de rail : une échelle basse. Deux tubes qui se recourbent vers le
 # socle aux deux bouts ; dessous, des montants à goussets et des patins plats.
 
-TRACK_Y = (-2.05, 1.8)    # le rail s'arrête à l'aplomb du nez
+TRACK_Y = (-1.25, 1.8)    # le rail s'arrête à l'aplomb du nez
 
 
 def build_track(mat):
@@ -733,25 +734,21 @@ def build_track(mat):
                  (y1 - 0.12, BASE_Z + 0.06), (y1 + 0.04, BASE_Z + 0.06), (y1 + 0.04, -RAIL_R - 0.01), (y1 - 0.06, -RAIL_R - 0.01)]
         plate_x(bm, c_out, x - 0.035, x + 0.035)
         box(bm, (x - 0.065, y0 + 0.012, BASE_Z), (x + 0.065, y0 + 0.048, -RAIL_R + 0.01))   # montant plat au bout arrière
-        # diagonales en V entre les montants (une poutre en treillis sous chaque rail)
-        tys = (-1.5, -0.55, 0.4, 1.3)
-        for ta, tb in zip(tys, tys[1:]):
-            mid = (ta + tb) / 2
-            for tt in (ta, tb):
-                tube(bm, [(x, tt, BASE_Z + 0.08), (x, mid, -RAIL_R - 0.005)], 0.04, 4)   # membrure plate et épaisse
     g = RAIL_GAUGE / 2
     # le tube central, au ras des pavés, qui dépasse devant
     tube(bm, [(0, y0 + 0.05, SPINE_Z), (0, y1, SPINE_Z)], SPINE_R, 24)
     tube(bm, [(-g, y1 + 0.02, -0.2), (g, y1 + 0.02, -0.2)], 0.04, 16)   # entretoise entre les deux ferrures
-    for ty in (-1.5, -0.55, 0.4, 1.3):
+    for ty in (-0.95, -0.05, 0.85, 1.6):
         for side in (-1, 1):
             x = side * RAIL_GAUGE / 2
-            box(bm, (x - 0.06, ty - 0.016, BASE_Z), (x + 0.06, ty + 0.016, -RAIL_R + 0.012))      # montant en plaque
+            box(bm, (x - 0.06, ty - 0.02, BASE_Z), (x + 0.06, ty + 0.02, -RAIL_R + 0.012))        # montant en plaque
+            xs = x + side * (RAIL_R + 0.012)                                                       # patte plate, côté extérieur,
+            box(bm, (xs - 0.012, ty - 0.035, -RAIL_R - 0.05), (xs + 0.012, ty + 0.035, RAIL_R + 0.09))  # qui dépasse du tube
             # gousset en trapèze, du montant au tube central
             tri = [(x - side * 0.05, -RAIL_R - 0.01), (x - side * 0.05, BASE_Z + 0.07), (side * 0.06, BASE_Z + 0.07), (side * 0.06, SPINE_Z + SPINE_R * 0.6)]
-            a = [(px, ty - 0.014, pz) for px, pz in tri]
-            b = [(px, ty + 0.014, pz) for px, pz in tri]
-            prism(bm, a[::-1], b[::-1])
+            a = [(px, ty - 0.02, pz) for px, pz in tri]
+            b = [(px, ty + 0.02, pz) for px, pz in tri]
+            prism(bm, a[::-1], b[::-1])   # dans le plan transversal, d'épaisseur franche
         box(bm, (-RAIL_GAUGE / 2 - 0.08, ty - 0.11, BASE_Z), (RAIL_GAUGE / 2 + 0.08, ty + 0.11, BASE_Z + 0.075))  # pavé à plat
     o = new_object("TrackSection", bm, [mat], smooth=True)
     bevel(o, 0.006, 2, 25)
@@ -854,8 +851,8 @@ def paint_livery():
         t = t_n(y)
         col = np.broadcast_to(C["orange"], y.shape + (3,)).copy()
         # deux bandes jaunes qui s'affinent vers l'avant, autour d'une bande orange clair
-        c_half = 0.1 + 0.07 * t ** 0.8
-        y_out = c_half + 0.16 + 0.24 * (1 - t) ** 1.4      # bord extérieur galbé, en virgule ; jaunes larges
+        c_half = 0.13 + 0.07 * t ** 0.8
+        y_out = c_half + 0.1 * t + 0.48 * (1 - t) ** 1.25  # à l'arrière la bande jaune part de l'arête du capot
         on = smooth(TUB_FRONT + 0.004 - E, TUB_FRONT + 0.004 + E, y)
         col = mix(col, on * (1 - smooth(y_out - E, y_out + E, x)), "yellow")
         col = mix(col, on * (1 - smooth(c_half - E, c_half + E, x)), "light")
@@ -901,7 +898,7 @@ def livery_image(path):
 # La mise en scène de la photo : socle noir miroir, mur blanc, lumière douce.
 
 VIEW = {   # œil, visée, focale (mm)
-    "photo": ((3.55, 2.2, 1.6), (0.0, 0.05, 0.3), 27),
+    "photo": ((3.05, 2.3, 2.45), (-0.1, -0.1, 0.42), 30),
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
@@ -919,12 +916,12 @@ def stage():
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.4
     scene.world = world
     bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=14)
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=40)
     floor = new_object("stage_floor", bm, [material("stage_black", (0.003, 0.0035, 0.006), 0.09)])
     floor.location.z = BASE_Z
     OBJECTS.remove(floor)
     bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=14)
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=40)
     wall = new_object("stage_wall", bm, [material("stage_white", (0.86, 0.86, 0.88), 0.95)])
     wb = MATS["stage_white"].node_tree.nodes["Principled BSDF"]   # un mur blanc-gris uniforme
     wb.inputs["Emission Color"].default_value = (0.8, 0.8, 0.82, 1)

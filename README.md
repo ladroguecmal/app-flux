@@ -24,7 +24,8 @@ appliquée à un autre objet :
    (manche 2 : le nez lissé sous subdivision est devenu un capot à facettes).
 
 `pictures/` montre l'évolution, manche par manche, de la vue comparée à la photo
-de référence.
+de référence. Depuis la manche 8, `tools/beside.py` pose chaque rendu à côté de
+la référence (la planche que reçoit le juge), comme le `beside.sh` du kit.
 
 ## Construire le wagon
 

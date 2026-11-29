@@ -27,7 +27,10 @@ côté de la photo prendrait-il le modèle pour **le même objet** ?
 - S'il existe, `out/round(N-1)/` : les mêmes vues à la manche précédente.
 
 Ouvre chaque image ; compare surtout `photo.jpg` à la référence, puis les
-autres vues pour ce que la photo laisse deviner.
+autres vues pour ce que la photo laisse deviner. S'il existe,
+`out/roundN/beside.jpg` pose la référence et `photo.jpg` côte à côte à la même
+hauteur (fait par `tools/beside.py`) : pars de cette planche, et ne cite que des
+écarts que tu y vois réellement, avec leur position dans l'image.
 
 Réponds dans cette forme et rien d'autre :
 
