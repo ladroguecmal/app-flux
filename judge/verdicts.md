@@ -61,3 +61,29 @@ peut-il atteindre la barre tel qu'il est fait : oui — sangle mince, jantes à 
 **Carolina Cyclone** et fourni des photos du vrai train (`out/real/`, non
 versionnées) : coques de siège orange avec le rembourrage noir des harnais
 d'épaule devant, nez à vraie face avant.
+
+## Manche 5 — sièges et nez d'après les photos du vrai train
+
+```
+distingué de la référence : oui
+d'abord : le rail cyan n'est pas le même objet : sur la référence, poutre en treillis (poteaux et diagonales en V, larges traverses plates sur le socle, grande courbe avant qui redescend jusqu'au socle) ; dans le rendu, deux tubes sur de fins poteaux, refermés par une boucle en U horizontale, avec des plaques noires qui pendent le long des rails (photo.jpg, side.jpg, front34.jpg).
+mieux qu'avant : non (bilan neutre : coques orange plus proches du vrai train, mais la vue photo se lit orange au lieu de noir à calotte orange).
+peut-il atteindre la barre tel qu'il est fait : non — rail en treillis, bogies coiffés, capot bombé à bord mince, caisse au ras du rail ; bandes jaunes larges et saturées ; face avant des sièges noire à calotte orange ; reflet sombre et flou, profondeur de champ.
+```
+
+## Manche 6 — caisse au ras du rail, treillis, sièges noirs de face
+
+```
+distingué de la référence : oui
+d'abord : le rail cyan n'est pas le même objet : la référence montre une pièce imprimée trapue (tube épais, pattes plates, goussets épais, traverses en blocs, ferrure plate en « C » sous le bout du nez) ; le rendu, des tubes fins sur des socles en « T » reliés par de fines tiges, et un coude rond qui plonge vers le sol hors du cadre (photo.jpg, side.jpg).
+mieux qu'avant : oui, de peu (roues à 4 rayons en croix, capot bombé, plus de poteaux noirs, diagonales) ; reculs : coude hors cadre, diagonales trop fines, palets cuivrés, cadrage.
+peut-il atteindre la barre tel qu'il est fait : non — rail trapu qui s'arrête au nez, roues ~25 % plus petites sous un carter, plus de palets, bogie arrière en carter, bord de capot plus fin ; jaunes aussi larges que les oranges, sans bande orange foncé peinte ; rail entier dans le cadre, mur moins brûlé.
+```
+
+**Constat après six manches :** les juges s'accordent sur la caisse, la livrée
+des flancs, le sens des bandes du capot, les roues à 4 rayons. Ils se
+contredisent d'une manche à l'autre sur le rail et les bogies (treillis ou pièce
+trapue ; roues dégagées ou coiffées ; tailles), là où la photo de la maquette
+est floue ou cachée. **Manche 7** : rail qui s'arrête au nez sur une ferrure en
+« C », membrures plus épaisses, roues plus petites, plus de galets horizontaux,
+jaunes élargis, cadrage du rail entier.

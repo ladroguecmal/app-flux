@@ -83,7 +83,7 @@ def log(*a):
 # d'échancrure avant juste au-dessus du liseré haut, arrière vers 0,73.
 
 RAIL_GAUGE = 1.40          # entre axes des deux tubes : les roues affleurent le flanc
-RAIL_R = 0.085
+RAIL_R = 0.08
 BASE_Z = -0.36             # dessus du socle noir : le rail est une échelle basse
 SPINE_Z = BASE_Z + 0.115   # le tube central, au ras des pavés
 SPINE_R = 0.07
@@ -106,10 +106,10 @@ WALL_T = 0.07
 ROWS = (-0.40, -1.15)      # le dossier de chaque rangée (y)
 SEAT_X = (-0.33, 0.33)
 
-BODY_DROP = 0.12           # la caisse posée bas : le châssis juste au-dessus des tubes (racine abaissée d'autant)
+BODY_DROP = 0.16           # la caisse posée bas : le châssis juste au-dessus des tubes (racine abaissée d'autant)
 BOGIE_F = 0.62
 BOGIE_R = -1.64            # le bogie arrière dépasse derrière la cuve, avec l'attelage
-WHEEL_R = 0.16
+WHEEL_R = 0.13             # petites roues rentrées sous la sangle (juge, manche 6)
 WHEEL_W = 0.07
 WHEEL_PITCH = 0.36
 ARCH = dict(y=BOGIE_F, z=0.30, R=0.42)   # le passage de roue avant dans le flanc du nez
@@ -666,10 +666,6 @@ def build_bogie(tag, y, side, root, mats):
         w.parent = node
         w.location = (0, dy, zc)
     small = 0.42
-    g = wheel_object(f"{node.name}_Guide", side, wm, small)
-    g.parent = node
-    g.rotation_euler = (0, rad(90), 0)
-    g.location = (side * (RAIL_R + WHEEL_R * small), 0, 0)
     u = wheel_object(f"{node.name}_Upstop", side, wm, small)
     u.parent = node
     u.location = (0, 0, -(RAIL_R + WHEEL_R * small))
@@ -707,7 +703,6 @@ def build_bogie(tag, y, side, root, mats):
 def build_coupler(mat):
     bm = bmesh.new()
     box(bm, (-0.08, BOGIE_R - 0.05, SKIRT_Z - 0.02), (0.08, REAR_Y + 0.12, SKIRT_Z + 0.06))
-    box(bm, (-RAIL_GAUGE / 2 + 0.12, BOGIE_R - 0.07, SKIRT_Z - 0.03), (RAIL_GAUGE / 2 - 0.12, BOGIE_R + 0.07, SKIRT_Z + 0.04))
     box(bm, (-RAIL_GAUGE / 2 + 0.12, BOGIE_F - 0.06, SKIRT_Z - 0.02), (RAIL_GAUGE / 2 - 0.12, BOGIE_F + 0.06, SKIRT_Z + 0.02))
     box(bm, (-0.12, BOGIE_R - 0.2, SKIRT_Z - 0.06), (0.12, BOGIE_R - 0.1, SKIRT_Z + 0.08))
     o = new_object("Chassis", bm, [mat])
@@ -719,7 +714,7 @@ def build_coupler(mat):
 # Le tronçon de rail : une échelle basse. Deux tubes qui se recourbent vers le
 # socle aux deux bouts ; dessous, des montants à goussets et des patins plats.
 
-TRACK_Y = (-2.05, 2.12)   # le rail dépasse un peu devant le nez
+TRACK_Y = (-2.05, 1.8)    # le rail s'arrête à l'aplomb du nez
 
 
 def build_track(mat):
@@ -732,21 +727,22 @@ def build_track(mat):
     rc = 0.26
     for x in (-RAIL_GAUGE / 2, RAIL_GAUGE / 2):
         # coupé franc à l'arrière ; à l'avant le tube redescend en courbe jusqu'au socle
-        pts = [(x, y0, 0), (x, y1, 0)] + [(x, y1 + rc * sin(rad(a)), -rc + rc * cos(rad(a))) for a in range(10, 91, 10)]
-        pts += [(x, y1 + rc, BASE_Z + 0.04)]
-        tube(bm, pts, RAIL_R, 24)
+        tube(bm, [(x, y0, 0), (x, y1, 0)], RAIL_R, 24)
+        # la ferrure plate en « C » qui ferme le bout du rail et descend au socle
+        c_out = [(y1 - 0.06, RAIL_R * 0.5), (y1 + 0.1, RAIL_R * 0.5), (y1 + 0.1, BASE_Z), (y1 - 0.12, BASE_Z),
+                 (y1 - 0.12, BASE_Z + 0.06), (y1 + 0.04, BASE_Z + 0.06), (y1 + 0.04, -RAIL_R - 0.01), (y1 - 0.06, -RAIL_R - 0.01)]
+        plate_x(bm, c_out, x - 0.035, x + 0.035)
         box(bm, (x - 0.065, y0 + 0.012, BASE_Z), (x + 0.065, y0 + 0.048, -RAIL_R + 0.01))   # montant plat au bout arrière
-        box(bm, (x - 0.1, y1 + rc - 0.1, BASE_Z), (x + 0.1, y1 + rc + 0.1, BASE_Z + 0.04))    # pied avant
         # diagonales en V entre les montants (une poutre en treillis sous chaque rail)
         tys = (-1.5, -0.55, 0.4, 1.3)
         for ta, tb in zip(tys, tys[1:]):
             mid = (ta + tb) / 2
             for tt in (ta, tb):
-                tube(bm, [(x, tt, BASE_Z + 0.08), (x, mid, -RAIL_R - 0.005)], 0.02, 4)
+                tube(bm, [(x, tt, BASE_Z + 0.08), (x, mid, -RAIL_R - 0.005)], 0.04, 4)   # membrure plate et épaisse
     g = RAIL_GAUGE / 2
     # le tube central, au ras des pavés, qui dépasse devant
-    tube(bm, [(0, y0 + 0.05, SPINE_Z), (0, y1 + 0.2, SPINE_Z)], SPINE_R, 24)
-    tube(bm, [(-g, y1 + rc, -0.2), (g, y1 + rc, -0.2)], 0.04, 16)   # entretoise entre les deux retours
+    tube(bm, [(0, y0 + 0.05, SPINE_Z), (0, y1, SPINE_Z)], SPINE_R, 24)
+    tube(bm, [(-g, y1 + 0.02, -0.2), (g, y1 + 0.02, -0.2)], 0.04, 16)   # entretoise entre les deux ferrures
     for ty in (-1.5, -0.55, 0.4, 1.3):
         for side in (-1, 1):
             x = side * RAIL_GAUGE / 2
@@ -859,13 +855,12 @@ def paint_livery():
         col = np.broadcast_to(C["orange"], y.shape + (3,)).copy()
         # deux bandes jaunes qui s'affinent vers l'avant, autour d'une bande orange clair
         c_half = 0.1 + 0.07 * t ** 0.8
-        y_out = c_half + 0.12 + 0.24 * (1 - t) ** 1.4      # bord extérieur galbé, en virgule ; jaunes larges
+        y_out = c_half + 0.16 + 0.24 * (1 - t) ** 1.4      # bord extérieur galbé, en virgule ; jaunes larges
         on = smooth(TUB_FRONT + 0.004 - E, TUB_FRONT + 0.004 + E, y)
         col = mix(col, on * (1 - smooth(y_out - E, y_out + E, x)), "yellow")
         col = mix(col, on * (1 - smooth(c_half - E, c_half + E, x)), "light")
         # le chanfrein, vu d'en haut : plus foncé
         edge = HWN(1.0) - (0.0 + 0.13 * t)
-        col = mix(col, on * smooth(edge - E, edge + E, x), "deep")
         # les joints entre panneaux : un trait sombre de 1,5 mm
         joint = np.zeros_like(x)
         for b in (c_half, y_out, edge):
@@ -906,7 +901,7 @@ def livery_image(path):
 # La mise en scène de la photo : socle noir miroir, mur blanc, lumière douce.
 
 VIEW = {   # œil, visée, focale (mm)
-    "photo": ((3.05, 2.05, 1.85), (0.0, 0.15, 0.42), 28),
+    "photo": ((3.55, 2.2, 1.6), (0.0, 0.05, 0.3), 27),
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
@@ -933,7 +928,7 @@ def stage():
     wall = new_object("stage_wall", bm, [material("stage_white", (0.86, 0.86, 0.88), 0.95)])
     wb = MATS["stage_white"].node_tree.nodes["Principled BSDF"]   # un mur blanc-gris uniforme
     wb.inputs["Emission Color"].default_value = (0.8, 0.8, 0.82, 1)
-    wb.inputs["Emission Strength"].default_value = 0.8
+    wb.inputs["Emission Strength"].default_value = 0.62
     wall.rotation_euler = (0, rad(90), 0)
     wall.location = (-3.0, 0, 3)
     OBJECTS.remove(wall)
