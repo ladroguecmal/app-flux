@@ -360,7 +360,8 @@ def fillet(pts, r, n=6):
 TOPN = curve([(0.30, HOOD_TOP), (0.5, HOOD_TOP - 0.02), (1.0, 1.17), (1.5, 0.95), (1.85, 0.77)], 0.3)   # haut à l'arrière, pointe abaissée
 LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.65), (1.85, 0.71)], 0.25)   # face avant de 10 cm : ni lame ni bloc
 HWN = curve([(0.30, HALF_W), (1.85, HALF_W)], 0.3)   # largeur constante, dans le prolongement des flancs
-CHAMF = curve([(0.30, 0.0), (0.55, 0.02), (1.85, 0.13)], 0.15)
+CHAMF_KEYS = [(0.30, 0.0), (0.55, 0.02), (1.85, 0.20)]   # le chanfrein s'élargit : la pointe est un coin, pas une planche
+CHAMF = curve(CHAMF_KEYS, 0.15)
 CROWN = 0.025              # le dessus : deux pans qui se rejoignent sur une crête centrale
 
 
@@ -434,6 +435,97 @@ def nose_stations():
     return out
 
 
+COWL_DEPTH = 0.55           # le capotage creux : 55 cm de puits pour les jambes du premier rang
+COWL_T = (WALL_T, 0.04)    # épaisseur de la coque : flancs (au droit des parois de la cuve), dessus
+
+
+def arch_z(y):
+    dy = y - ARCH["y"]
+    return ARCH["z"] + math.sqrt(ARCH["R"] ** 2 - dy * dy) if abs(dy) < ARCH["R"] else -1.0
+
+
+def cowl_ring(y):
+    """La demi-section du vide du capotage à la station y : la section du nez
+    rentrée de l'épaisseur de la coque ; le fond passe au-dessus des roues."""
+    ys = max(y, TUB_FRONT)
+    hw, cw = HWN(ys), CHAMF(ys)
+    ts, tt = COWL_T
+    zb = max(FLOOR_Z + 0.03, arch_z(ys) + 0.05)
+    zc, te, zt = crease_z(ys), edge_z(ys), TOPN(ys) + CROWN
+    return [(0.0, zb), (hw - ts, zb), (hw - ts, min(zc, te) - tt), (hw - cw - ts * 0.6, te - tt), (0.0, zt - tt)]
+
+
+def carve(o, cutter):
+    """Différence booléenne EXACT : les parois du creux prennent le matériau du couteau."""
+    mod = o.modifiers.new("carve", "BOOLEAN")
+    mod.operation = "DIFFERENCE"
+    mod.solver = "EXACT"
+    mod.material_mode = "TRANSFER"
+    mod.object = cutter
+    apply_modifiers(o)
+    OBJECTS.remove(cutter)
+    bpy.data.objects.remove(cutter)
+    return o
+
+
+def build_cowl_cutter(dark):
+    bm = bmesh.new()
+    rows = []
+    for k in range(9):
+        y = TUB_FRONT - 0.08 + (COWL_DEPTH + 0.08) * k / 8
+        half = cowl_ring(y)
+        ring = [(x, z) for x, z in half] + [(-x, z) for x, z in half[::-1][1:-1]]
+        rows.append([bm.verts.new((x, y, z)) for x, z in ring])
+    n = len(rows[0])
+    for A, B in zip(rows, rows[1:]):
+        for j in range(n):
+            bm.faces.new((A[j], A[(j + 1) % n], B[(j + 1) % n], B[j]))
+    bm.faces.new(rows[0][::-1])
+    bm.faces.new(rows[-1][:])
+    return new_object("CowlCutter", bm, [dark], smooth=False)
+
+
+def build_side_cutter(dark, side):
+    """Le flanc du capotage, échancré en diagonale (du bas à l'arrière vers le
+    haut à l'avant) : de côté, on voit le puits sombre, comme sur la photo."""
+    y0, y1 = TUB_FRONT - 0.02, TUB_FRONT + 0.50
+    top = lambda y: crease_z(max(y, TUB_FRONT)) - 0.04
+    outline = [(y0, NOTCH_F + 0.01), (y0, top(y0)), (y1, top(y1))]
+    bm = bmesh.new()
+    xa, xb = side * (HALF_W - WALL_T - 0.02), side * (HALF_W + 0.05)
+    plate_x(bm, outline, min(xa, xb), max(xa, xb))
+    return new_object("CowlSideCutter", bm, [dark], smooth=False)
+
+
+def build_emblem(nose):
+    """L'emblème du capot : un anneau ovale en relief de 5 mm, posé sur le dessus."""
+    bm = bmesh.new()
+    bm.from_mesh(nose.data)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    loc, n, _, _ = tree.ray_cast(Vector((-0.31, 1.21, 3.0)), Vector((0, 0, -1)))
+    if loc is None:
+        return None
+    ty = (Vector((0, 1, 0)) - n * n.y).normalized()
+    tx = ty.cross(n).normalized()
+    bm = bmesh.new()
+    loops = []
+    for rx, ry, h in ((0.085, 0.13, -0.003), (0.085, 0.13, 0.005), (0.06, 0.105, 0.005), (0.06, 0.105, -0.003)):
+        loops.append([bm.verts.new(loc + tx * (rx * cos(2 * pi * k / 28)) + ty * (ry * sin(2 * pi * k / 28)) + n * h) for k in range(28)])
+    for A, B in zip(loops, loops[1:] + loops[:1]):
+        for k in range(28):
+            bm.faces.new((A[k], A[(k + 1) % 28], B[(k + 1) % 28], B[k]))
+    # la barre du milieu de l'emblème
+    box_pts = []
+    for h in (-0.003, 0.005):
+        box_pts.append([bm.verts.new(loc + tx * u + ty * v + n * h) for u, v in ((-0.012, -0.11), (0.012, -0.11), (0.012, 0.11), (-0.012, 0.11))])
+    A, B = box_pts
+    for k in range(4):
+        bm.faces.new((A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]))
+    bm.faces.new(B)
+    return new_object("NoseEmblem", bm, [material("Emblem", lin(COLOURS["deep"]), 0.3, coat=0.7)], smooth=False)
+
+
 def build_nose(mats):
     bm = bmesh.new()
     rows = []
@@ -449,19 +541,16 @@ def build_nose(mats):
     bmesh.ops.mirror(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], axis="X", merge_dist=1e-5)
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
     o = new_object("Nose", bm, mats)
-    bevel(o, 0.0025, 1, 25)     # l'arête d'une pièce imprimée : vive, à peine cassée
-    # vrai train : l'arrière du capot s'ouvre en un capotage sombre au-dessus des jambes du premier rang
-    bm = bmesh.new()
-    opening = [(x, z) for x, z in nose_section(TUB_FRONT) if z > WALL_TOP - 0.2]
-    opening = [(x * 0.86, z - 0.035) for x, z in opening if x > 0.02 and z > WALL_TOP - 0.06]
-    half = sorted(opening)
-    if len(half) >= 2:
-        outline = [(-x, z) for x, z in half[::-1]] + [(x, z) for x, z in half] + [(half[-1][0], WALL_TOP - 0.04), (-half[-1][0], WALL_TOP - 0.04)]
-        outline = [p for p in outline]
-        plate_y(bm, [(x, max(z, WALL_TOP - 0.04)) for x, z in outline], TUB_FRONT - 0.004, TUB_FRONT + 0.25)
-        cowl = new_object("Cowl", bm, [material("CowlDark", lin("#141416"), 0.7)])
-        del cowl
+    # vrai train : le capotage est creux, grand ouvert vers le cockpit ; ses parois sont sombres
+    dark = material("CowlDark", lin("#141416"), 0.7)
+    carve(o, build_cowl_cutter(dark))
+    for side in (-1, 1):
+        carve(o, build_side_cutter(dark, side))
+    bevel(o, 0.0025, 1, 25)     # l'arête d'une pièce imprimée : vive, à peine cassée (le bord du capotage aussi)
     sharp(o, 9)                 # ombrage plat par facette
+    em = build_emblem(o)
+    if em is not None:
+        em.name = "Cowl"        # main() le rattache à la racine sous ce nom
     return o
 
 
@@ -864,30 +953,30 @@ def paint_livery():
 
     def top(a, b):
         y = a + A0["y"]
-        x = np.abs(b + A0["x"])
-        t = t_n(y)
-        col = np.broadcast_to(C["orange"], y.shape + (3,)).copy()
-        # deux bandes jaunes qui s'affinent vers l'avant, autour d'une bande orange clair
-        c_half = 0.13 + 0.07 * t ** 0.8
-        y_out = c_half + 0.1 * t + 0.48 * (1 - t) ** 1.25  # à l'arrière la bande jaune part de l'arête du capot
-        on = smooth(TUB_FRONT + 0.004 - E, TUB_FRONT + 0.004 + E, y)
         xs_ = b + A0["x"]                                    # x signé : la bande est en diagonale
-        topw = HWN(1.0) - 0.13 * t
-        col = mix(col, on * (1 - smooth(topw - 0.02 - E, topw - 0.02 + E, x)), "yellow")
-        diag = np.abs((y - 1.05) - 0.55 * xs_)
-        col = mix(col, on * (1 - smooth(0.16 - E, 0.16 + E, diag)), "orange")
-        # le chanfrein, vu d'en haut : plus foncé
-        edge = HWN(1.0) - (0.0 + 0.13 * t)
-        # les joints entre panneaux : un trait sombre de 1,5 mm
-        joint = np.zeros_like(x)
-        for b in (edge,):
-            joint = np.maximum(joint, 1 - smooth(0.0, 0.0015, np.abs(x - b)))
-        return col * (1 - 0.45 * (joint * on)[..., None])
+        x = np.abs(xs_)
+        col = np.broadcast_to(C["orange"], y.shape + (3,)).copy()
+        on = smooth(TUB_FRONT + 0.004 - E, TUB_FRONT + 0.004 + E, y)
+        # vrai capot : le dessus plat jaune vif, les chanfreins orange
+        cw = np.interp(y, [k[0] for k in CHAMF_KEYS], [k[1] for k in CHAMF_KEYS])
+        flat = HALF_W - cw - 0.012
+        hood = np.array(srgb_to_lin(hexcol("#f5c016")))     # le jaune vif du capot, plus clair que la barre du flanc
+        m = (on * (1 - smooth(flat - E, flat + E, x)))[..., None]
+        col = col * (1 - m) + hood * m
+        # la large bande orange en diagonale : du coin arrière droit du dessus vers la pointe, côté gauche
+        k = 0.55
+        diag = np.abs(xs_ - (0.60 - k * (y - TUB_FRONT))) / np.hypot(1.0, k)
+        col = mix(col, on * (1 - smooth(0.13 - E, 0.13 + E, diag)), "orange")
+        # un filet orange parallèle, côté gauche, de l'arrière du capot jusqu'à l'emblème
+        fil = np.abs(xs_ - (0.60 - 0.45 - k * (y - TUB_FRONT))) / np.hypot(1.0, k)
+        col = mix(col, on * (1 - smooth(0.018 - E, 0.018 + E, fil)) * (1 - smooth(1.06 - E, 1.06 + E, y)), "orange")
+        return col
 
     def front(a, b):
         z = B_TOP - b
         col = np.broadcast_to(C["orange"], z.shape + (3,)).copy()
-        return mix(col, 1 - smooth(LOWN(NOSE_TIP) + 0.014 - E, LOWN(NOSE_TIP) + 0.014 + E, z), "pin")
+        # le liseré argent au bas du bec, au bout de celui des flancs
+        return mix(col, (1 - smooth(LOWN(NOSE_TIP) + 0.018 - E, LOWN(NOSE_TIP) + 0.018 + E, z)) * smooth(LOWN(NOSE_TIP) + 0.002 - E, LOWN(NOSE_TIP) + 0.002 + E, z), "pin")
 
     plain = lambda key: (lambda a, b: np.broadcast_to(C[key], a.shape + (3,)).copy())
     paste("left", yl, B_TOP - A0["z"], side)
