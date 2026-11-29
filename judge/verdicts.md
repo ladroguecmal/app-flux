@@ -87,3 +87,22 @@ trapue ; roues dégagées ou coiffées ; tailles), là où la photo de la maquet
 est floue ou cachée. **Manche 7** : rail qui s'arrête au nez sur une ferrure en
 « C », membrures plus épaisses, roues plus petites, plus de galets horizontaux,
 jaunes élargis, cadrage du rail entier.
+
+## Manches 7 à 10 — planche côte à côte avec la maquette
+
+Les verdicts sont résumés : la manche 8 a introduit `tools/beside.py` (référence
+et rendu côte à côte) ; les juges 9 et 10 répondaient « peut atteindre la barre :
+oui » sous réserve de corrections (nez de largeur constante, carter, châssis,
+cadrage), toutes appliquées.
+
+## Manche 11 — la cible devient le vrai train (photos)
+
+```
+distingué de la référence : oui
+d'abord : les sièges ne ressemblent pas à ceux du vrai wagon : sur la photo, des coques orange basses coiffées d'un harnais d'épaule noir rembourré en fer à cheval qui enveloppe l'appui-tête ; le rendu montre de hautes plaques orange plates derrière des cadres tubulaires noirs en portique (beside_side.jpg).
+peut-il atteindre la barre tel qu'il est fait : non — sièges en coques basses à harnais en fer à cheval, capotage creux ouvert vers le cockpit, bogie sous la caisse sans rien qui dépasse à l'arrière ; capot surtout jaune avec une bande orange diagonale, flanc continu, roues à bandage noir ; peinture vernie, moins saturée.
+```
+
+**Manche 12 :** toutes ces corrections (capot haut à capotage ouvert, harnais en
+fer à cheval, capot jaune à bande diagonale, roues à bandage noir et moyeu
+argent, bogie arrière sous la caisse, gel-coat verni).

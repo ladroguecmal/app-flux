@@ -101,14 +101,14 @@ MID_TOP = 1.12             # la paroi entre les deux rangées
 NOTCH_F = 0.97             # fond de l'échancrure avant (rangée 1), juste au-dessus du liseré
 NOTCH_R = 1.0              # fond de l'échancrure arrière (rangée 2)
 PROUD = 0.012              # saillie du bandeau ; la barre jaune est en retrait de 8 mm
-HOOD_TOP = 1.24            # le dessus du capot contre la cuve
+HOOD_TOP = 1.42            # le dessus du capot contre la cuve
 WALL_T = 0.07
 ROWS = (-0.40, -1.15)      # le dossier de chaque rangée (y)
 SEAT_X = (-0.33, 0.33)
 
 BODY_DROP = 0.12           # la caisse posée bas : le châssis juste au-dessus des tubes (racine abaissée d'autant)
 BOGIE_F = 0.62
-BOGIE_R = -1.52            # le bogie arrière dépasse derrière la cuve, avec l'attelage
+BOGIE_R = -0.98            # le bogie arrière dépasse derrière la cuve, avec l'attelage
 WHEEL_R = 0.15             # petites roues rentrées sous la sangle (juge, manche 6)
 WHEEL_W = 0.07
 WHEEL_PITCH = 2 * 0.15 + 0.012   # les deux roues presque jointives
@@ -357,7 +357,7 @@ def fillet(pts, r, n=6):
 # Manche 3 : « une surface réglée presque droite qui descend doucement, avec
 # un léger bombé transversal ; le bord avant large, une lèvre étroite rabattue
 # vers le bas, avec une épaisseur visible ».
-TOPN = curve([(0.30, HOOD_TOP), (1.0, 1.035), (1.5, 0.91), (1.85, 0.765)], 0.3)   # s'incurve, la pointe s'abaisse
+TOPN = curve([(0.30, HOOD_TOP), (0.5, HOOD_TOP - 0.02), (1.0, 1.17), (1.5, 0.95), (1.85, 0.77)], 0.3)   # haut à l'arrière, pointe abaissée
 LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.65), (1.85, 0.71)], 0.25)   # face avant de 10 cm : ni lame ni bloc
 HWN = curve([(0.30, HALF_W), (1.85, HALF_W)], 0.3)   # largeur constante, dans le prolongement des flancs
 CHAMF = curve([(0.30, 0.0), (0.55, 0.02), (1.85, 0.13)], 0.15)
@@ -598,23 +598,21 @@ def build_seats(shell, seat, restraint, interior):
             # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
             # mesuré sur la planche côte à côte : les sièges dépassent de la paroi d'environ 0,4 × la paroi
             # vrai train : une coque orange haute, à oreilles d'appui-tête, visible de face autour du harnais
-            plate_y(bm_o, rounded(-0.215, 0.215, 0.62, 1.58, 0.06, 5), -0.05, 0.02, m=m)          # coque
-            for s in (-1, 1):
-                plate_y(bm_o, rounded(s * 0.195 - 0.035, s * 0.195 + 0.035, 1.12, 1.58, 0.03, 3), 0.02, 0.14, m=m)  # oreilles
-            plate_y(bm_b, rounded(-0.145, 0.145, 0.66, 1.42, 0.07, 5, 0.03), 0.02, 0.15, m=m)  # harnais d'épaule noir rembourré
+            plate_y(bm_o, rounded(-0.215, 0.215, 0.62, 1.36, 0.08, 5), -0.05, 0.03, m=m)          # coque basse
+            plate_y(bm_b, rounded(-0.19, 0.19, 1.1, 1.46, 0.14, 7, 0.02), -0.06, 0.16, m=m)   # harnais en fer à cheval : coiffe l'appui-tête
             for s in (-1, 1):
                 plate_y(bm_b, rounded(s * 0.17 - 0.025, s * 0.17 + 0.025, 0.66, 1.0, 0.02, 3), 0.05, 0.17, m=m)
             box(bm_b, (sx - 0.17, yb + 0.1, 0.63), (sx + 0.17, yb + 0.5, 0.71))                   # assise
             box(bm_i, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
             # harnais : un arceau en U renversé, détaché du dossier (un vide entre les deux) :
             # deux montants plats qui partent du haut du dossier, avancent, puis descendent
-            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.48), (0, 0.22, 1.46), (0, 0.26, 1.15), (0, 0.33, 0.84)], 0.07)], 0.075)
+            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.1, 1.38), (0, 0.22, 1.32), (0, 0.27, 1.05), (0, 0.3, 0.84)], 0.07)], 0.12)   # bras rembourrés
             for s in (-1, 1):
                 x = sx + s * 0.185
                 plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.026, x + 0.026)
                 # poignée en fil, de chaque côté, qui dépasse au-dessus de la paroi
                 xo = x + s * 0.03
-                reach = 0.2 if s * sx > 0 else 0.08   # côté paroi, la poignée dépasse nettement de la caisse
+                continue
                 tube(bm_r, fillet([(xo, yb + 0.06, 1.33), (xo + s * reach, yb + 0.06, 1.33), (xo + s * reach, yb + 0.28, 1.33), (xo, yb + 0.28, 1.33)], 0.025), 0.016, 8)   # cadre horizontal
             box(bm_r, (sx - 0.23, yb + 0.28, 0.8), (sx + 0.23, yb + 0.4, 0.89))                     # barre ventrale
     o = new_object("SeatCaps", bm_o, [shell])
@@ -829,7 +827,7 @@ def smooth(e0, e1, v):
 E = 0.0035   # les bords adoucis sur 3,5 mm
 
 # orange (247,123,1), jaune citron (225,207,0) : mesurés sur la photo par le juge de la manche 2
-COLOURS = {"orange": "#f77b01", "deep": "#dc5f00", "light": "#f7962a", "yellow": "#f4a500", "pin": "#c9ccd1",
+COLOURS = {"orange": "#ec6a0e", "deep": "#dc5f00", "light": "#f7962a", "yellow": "#f4a500", "pin": "#c9ccd1",
            "black": "#0c0c0e", "under": "#141416", "interior": "#b8360a", "track": "#2aa79c"}   # rail vert d'eau du vrai Carolina Cyclone
 
 
@@ -873,13 +871,16 @@ def paint_livery():
         c_half = 0.13 + 0.07 * t ** 0.8
         y_out = c_half + 0.1 * t + 0.48 * (1 - t) ** 1.25  # à l'arrière la bande jaune part de l'arête du capot
         on = smooth(TUB_FRONT + 0.004 - E, TUB_FRONT + 0.004 + E, y)
-        col = mix(col, on * (1 - smooth(y_out - E, y_out + E, x)), "yellow")
-        col = mix(col, on * (1 - smooth(c_half - E, c_half + E, x)), "light")
+        xs_ = b + A0["x"]                                    # x signé : la bande est en diagonale
+        topw = HWN(1.0) - 0.13 * t
+        col = mix(col, on * (1 - smooth(topw - 0.02 - E, topw - 0.02 + E, x)), "yellow")
+        diag = np.abs((y - 1.05) - 0.55 * xs_)
+        col = mix(col, on * (1 - smooth(0.16 - E, 0.16 + E, diag)), "orange")
         # le chanfrein, vu d'en haut : plus foncé
         edge = HWN(1.0) - (0.0 + 0.13 * t)
         # les joints entre panneaux : un trait sombre de 1,5 mm
         joint = np.zeros_like(x)
-        for b in (c_half, y_out, edge):
+        for b in (edge,):
             joint = np.maximum(joint, 1 - smooth(0.0, 0.0015, np.abs(x - b)))
         return col * (1 - 0.45 * (joint * on)[..., None])
 
@@ -988,7 +989,7 @@ def shoot(cam, where, names):
         eye, at, lens = VIEW[name]
         for o in bpy.data.objects:
             if o.name == "stage_wall":
-                o.hide_render = name.startswith("real_")
+                o.hide_render = name.startswith("real_") or eye[0] < o.location.x + 0.2
         cam.location = eye
         cam.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
@@ -1027,15 +1028,15 @@ def main():
     tex = None if GREY else livery_image(os.path.abspath(os.path.join(OUT, "wagon_livery.png")))
     clay = (0.6, 0.6, 0.6)
     pla = 0.36   # PLA satiné : un léger reflet
-    paint = material("Paint", (1, 1, 1) if tex else clay, pla, image=tex, spec=0.32, layers=True)
-    shell = material("Shell", lin(COLOURS["orange"]) if tex else clay, pla, spec=0.22, layers=True)
+    paint = material("Paint", (1, 1, 1) if tex else clay, 0.22, coat=0.7, image=tex, spec=0.5)   # gel-coat verni
+    shell = material("Shell", lin(COLOURS["orange"]) if tex else clay, 0.22, coat=0.7, spec=0.5)
     interior = material("Interior", lin(COLOURS["interior"]) if tex else clay, 0.55, spec=0.2)
-    yellow = material("Yellow", lin(COLOURS["yellow"]) if tex else clay, pla, spec=0.22, layers=True)
+    yellow = material("Yellow", lin(COLOURS["yellow"]) if tex else clay, 0.22, coat=0.7, spec=0.5)
     dark = material("Skirt", lin("#0c0c0e"), 0.5)
     mats = {
-        "copper": material("Copper", lin("#9a9ea3"), 0.45, 0.0),   # roues grises en polyuréthane (vrai train)
+        "copper": material("Copper", lin("#18181a"), 0.6, 0.0),   # bandage noir (vrai train)
         "hub": material("Hub", lin("#b4b7bb"), 0.35, 0.6),
-        "disc": material("Disc", lin("#7b7e83"), 0.6, 0.0),
+        "disc": material("Disc", lin("#a9adb2"), 0.3, 0.8),   # moyeu argent
         "frame": material("Frame", lin("#0d0d0f"), 0.5),
     }
     seat = material("Seat", lin("#111113"), 0.55)
@@ -1067,7 +1068,7 @@ def main():
     root.location.z = -BODY_DROP
     for o in root.children:
         if o.name.startswith("Bogie"):
-            o.location.z += BODY_DROP + (0.1 if o.name.startswith("BogieR") else 0.0)
+            o.location.z += BODY_DROP
     build_track(track_mat)
     log("triangles:", count_triangles())
     export(os.path.join(OUT, "wagon.glb"))
