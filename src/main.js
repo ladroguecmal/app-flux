@@ -17,7 +17,7 @@ scene.background = new THREE.Color(0xc9d6e2);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.6;
 
-const BASE_Y = -0.36; // dessus du sol, dans le repère du wagon (voir le contrat de tools/wagon.py)
+const BASE_Y = -0.62; // dessus du sol, dans le repère du wagon (voir le contrat de tools/wagon.py)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x5b5d5a, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = BASE_Y;

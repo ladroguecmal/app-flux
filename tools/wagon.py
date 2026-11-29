@@ -84,7 +84,7 @@ def log(*a):
 
 RAIL_GAUGE = 1.40          # entre axes des deux tubes : les roues affleurent le flanc
 RAIL_R = 0.08
-BASE_Z = -0.36             # dessus du socle noir : le rail est une échelle basse
+BASE_Z = -0.62             # le sol : assez bas pour l'épine du rail Arrow
 SPINE_Z = BASE_Z + 0.115   # le tube central, au ras des pavés
 SPINE_R = 0.07
 
@@ -359,7 +359,7 @@ def fillet(pts, r, n=6):
 # vers le bas, avec une épaisseur visible ».
 TOPN = curve([(0.30, HOOD_TOP), (0.5, HOOD_TOP - 0.02), (1.0, 1.17), (1.5, 0.95), (1.85, 0.77)], 0.3)   # haut à l'arrière, pointe abaissée
 LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.65), (1.85, 0.71)], 0.25)   # face avant de 10 cm : ni lame ni bloc
-HWN = curve([(0.30, HALF_W), (1.85, HALF_W)], 0.3)   # largeur constante, dans le prolongement des flancs
+HWN = curve([(0.30, HALF_W), (1.3, HALF_W), (1.85, HALF_W * 0.5)], 0.35)   # dans le prolongement des flancs, puis un coin pointu (photo du nez)
 CHAMF_KEYS = [(0.30, 0.0), (0.55, 0.02), (1.85, 0.20)]   # le chanfrein s'élargit : la pointe est un coin, pas une planche
 CHAMF = curve(CHAMF_KEYS, 0.15)
 CROWN = 0.025              # le dessus : deux pans qui se rejoignent sur une crête centrale
@@ -983,8 +983,8 @@ def build_lettering(parent):
 
 TRACK_Y = (-2.1, 4.55)     # le tronçon, coupé franc ; il file devant le nez comme sur la photo
 TIES = (-1.70, -0.18, 1.34, 2.86, 4.38)   # pas 1,52 m, hors des bogies (0,62 et −0,98)
-SPINE_AX = -0.235          # axe de l'épine : son dessus 3 cm sous le dessous des tubes
-SPINE_RR = 0.13            # ≈ 1,6 fois le tube de roulement (2,4 sur la photo ; le socle oblige)
+SPINE_AX = -0.42           # axe de l'épine, bien sous les tubes (photo)
+SPINE_RR = 0.19            # ≈ 2,4 fois le tube de roulement, comme sur la photo
 GROUND_Z = -1.40           # le sol de la vue real_track
 
 
@@ -1092,7 +1092,7 @@ E = 0.0035   # les bords adoucis sur 3,5 mm
 
 # orange (247,123,1), jaune citron (225,207,0) : mesurés sur la photo par le juge de la manche 2
 COLOURS = {"orange": "#ec6a0e", "deep": "#dc5f00", "light": "#f7962a", "yellow": "#f4a500", "pin": "#c9ccd1",
-           "black": "#0c0c0e", "under": "#141416", "interior": "#b8360a", "track": "#2e9aa5"}   # rail vert d'eau du vrai Carolina Cyclone
+           "black": "#0c0c0e", "under": "#141416", "interior": "#e0600e", "track": "#2e9aa5"}   # rail vert d'eau du vrai Carolina Cyclone
 
 
 def paint_livery():
