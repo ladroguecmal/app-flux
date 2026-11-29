@@ -112,7 +112,7 @@ BOGIE_R = -1.52            # le bogie arrière dépasse derrière la cuve, avec 
 WHEEL_R = 0.15             # petites roues rentrées sous la sangle (juge, manche 6)
 WHEEL_W = 0.07
 WHEEL_PITCH = 2 * 0.15 + 0.012   # les deux roues presque jointives
-ARCH = dict(y=BOGIE_F, z=0.30, R=0.42)   # le passage de roue avant dans le flanc du nez
+ARCH = dict(y=BOGIE_F, z=0.27, R=0.37)   # le passage de roue avant dans le flanc du nez
 THETAS = (12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156, 168)
 # ---------------------------------------------------------------------------
 # Petits outils.
@@ -357,11 +357,11 @@ def fillet(pts, r, n=6):
 # Manche 3 : « une surface réglée presque droite qui descend doucement, avec
 # un léger bombé transversal ; le bord avant large, une lèvre étroite rabattue
 # vers le bas, avec une épaisseur visible ».
-TOPN = curve([(0.30, HOOD_TOP), (1.0, 1.035), (1.5, 0.925), (1.85, 0.805)], 0.3)   # s'incurve vers l'avant
-LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.66), (1.85, 0.74)], 0.25)   # face avant de 10 cm : ni lame ni bloc
-HWN = curve([(0.30, HALF_W + PROUD), (1.40, HALF_W + PROUD + 0.006), (1.85, HALF_W + PROUD + 0.014)], 0.3)
+TOPN = curve([(0.30, HOOD_TOP), (1.0, 1.035), (1.5, 0.91), (1.85, 0.765)], 0.3)   # s'incurve, la pointe s'abaisse
+LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.65), (1.85, 0.71)], 0.25)   # face avant de 10 cm : ni lame ni bloc
+HWN = curve([(0.30, HALF_W), (1.85, HALF_W)], 0.3)   # largeur constante, dans le prolongement des flancs
 CHAMF = curve([(0.30, 0.0), (0.55, 0.02), (1.85, 0.13)], 0.15)
-CROWN = 0.05               # le dessus : deux pans qui se rejoignent sur une crête centrale
+CROWN = 0.025              # le dessus : deux pans qui se rejoignent sur une crête centrale
 
 
 def tn(y):
@@ -397,8 +397,8 @@ def nose_section(y):
         (hw - 0.40, lo),
         (hw - 0.36, lo),
         (hw - 0.02, lo),
-        (hw + 0.02 * (1 - tn(y)) + 0.006, lo + 0.004),      # la jupe du nez s'évase, en courbe concave
-        (hw + 0.004, lo + 0.06),
+        (hw + 0.006, lo + 0.004),      # à peine un rebord en bas du flanc
+        (hw + 0.002, lo + 0.05),
         (hw, zc),
         (hw - cw, te),
     ]
@@ -513,7 +513,7 @@ def build_tub(paint, shell, yellow, dark, interior):
     ybar = new_object("YellowBar", bm, [yellow])
     bevel(ybar, 0.01, 2, 25)
     bm = bmesh.new()
-    box(bm, (-HALF_W + 0.11, REAR_Y + 0.01, SKIRT_Z), (HALF_W - 0.11, TUB_FRONT - 0.005, FLOOR_Z))
+    box(bm, (-HALF_W + 0.025, REAR_Y + 0.01, SKIRT_Z), (HALF_W - 0.025, TUB_FRONT - 0.005, FLOOR_Z))   # bande noire bien visible
     skirt = new_object("Skirt", bm, [dark])
     bevel(skirt, 0.004, 1, 25)
     # plancher
@@ -587,8 +587,8 @@ def build_seats(shell, seat, restraint, interior):
             # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
             # mesuré sur la planche côte à côte : les sièges dépassent de la paroi d'environ 0,4 × la paroi
             plate_y(bm_o, rounded(-0.165, 0.165, 0.62, 1.55, 0.04, 4), -0.045, 0.0, m=m)          # coque (vue de dos)
-            plate_y(bm_o, rounded(-0.175, 0.175, 1.46, 1.55, 0.015, 2, 0.002), 0.0, 0.12, m=m)   # calotte
-            plate_y(bm_b, rounded(-0.17, 0.17, 0.62, 1.46, 0.03, 3), 0.0, 0.12, m=m)           # rembourrage noir
+            plate_y(bm_o, rounded(-0.12, 0.12, 1.45, 1.52, 0.02, 2, 0.002), 0.01, 0.11, m=m)    # petite coiffe
+            plate_y(bm_b, rounded(-0.17, 0.17, 0.62, 1.47, 0.09, 6, 0.03), 0.0, 0.12, m=m)    # rembourrage noir, haut arrondi
             for s in (-1, 1):
                 plate_y(bm_b, rounded(s * 0.17 - 0.025, s * 0.17 + 0.025, 0.66, 1.0, 0.02, 3), 0.05, 0.17, m=m)
             box(bm_b, (sx - 0.17, yb + 0.1, 0.63), (sx + 0.17, yb + 0.5, 0.71))                   # assise
@@ -602,7 +602,7 @@ def build_seats(shell, seat, restraint, interior):
                 # poignée en fil, de chaque côté, qui dépasse au-dessus de la paroi
                 xo = x + s * 0.03
                 reach = 0.2 if s * sx > 0 else 0.08   # côté paroi, la poignée dépasse nettement de la caisse
-                tube(bm_r, fillet([(xo, yb + 0.28, 1.22), (xo + s * reach, yb + 0.28, 1.26), (xo + s * reach, yb + 0.08, 1.4), (xo, yb + 0.06, 1.4)], 0.025), 0.016, 8)
+                tube(bm_r, fillet([(xo, yb + 0.06, 1.33), (xo + s * reach, yb + 0.06, 1.33), (xo + s * reach, yb + 0.28, 1.33), (xo, yb + 0.28, 1.33)], 0.025), 0.016, 8)   # cadre horizontal
             box(bm_r, (sx - 0.23, yb + 0.28, 0.8), (sx + 0.23, yb + 0.4, 0.89))                     # barre ventrale
     o = new_object("SeatCaps", bm_o, [shell])
     bevel(o, 0.004, 1, 25)
@@ -637,7 +637,7 @@ def wheel_object(name, side, mats, scale=1.0):
     # cinq larges rayons qui affleurent, séparés par des creux
     for k in range(4):
         rot = Matrix.Rotation(k * pi / 2 + pi / 4, 4, "X")
-        out = [(0.024 * q, 0.02 * q), (ri - 0.002 * q, 0.034 * q)]
+        out = [(0.024 * q, 0.03 * q), (ri - 0.002 * q, 0.05 * q)]
         poly = [(-out[0][1], out[0][0]), (out[0][1], out[0][0]), (out[1][1], out[1][0]), (-out[1][1], out[1][0])]
         a = [rot @ Vector((h - 0.03 * q, u, v)) for u, v in poly]
         b = [rot @ Vector((h - 0.004 * q, u, v)) for u, v in poly]
@@ -676,14 +676,16 @@ def build_bogie(tag, y, side, root, mats):
     # Le carter : un bloc noir qui enveloppe la moitié haute des deux roues (derrière et
     # au-dessus), bouts arrondis ; la face extérieure des roues reste visible devant lui.
     yf = WHEEL_PITCH / 2
-    rr = WHEEL_R + 0.03
+    rr = WHEEL_R + 0.012
     hood = []
     for a in range(180, -1, -15):
         hood.append((-yf + rr * cos(rad(a)) * (1 if a >= 90 else 0) - (rr if a >= 90 else 0) * 0 + (0 if a < 90 else 0), 0))
     hood = [(-yf - rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(90, -1, -15)]
     hood += [(yf + rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(0, 91, 15)]
-    hood += [(yf + rr, zc - 0.01), (-yf - rr, zc - 0.01)]
-    x0, x1 = sorted((-side * 0.075, side * 0.02))
+    inner = [(yf + (rr + 0.045) * sin(rad(a)), zc + (rr + 0.045) * cos(rad(a))) for a in range(90, -1, -15)]
+    inner += [(-yf - (rr + 0.045) * sin(rad(a)), zc + (rr + 0.045) * cos(rad(a))) for a in range(0, 91, 15)]
+    hood = hood + inner   # une bande d'épaisseur 4,5 cm qui suit le dessus des deux roues
+    x0, x1 = sorted((-side * 0.06, side * 0.045))
     plate_x(bm, hood, x0, x1)
     box(bm, (-side * 0.2 - 0.06, -0.1, zc + rr - 0.02), (-side * 0.2 + 0.06, 0.1, SKIRT_Z + 0.03))
     lo_z = -(RAIL_R + 2 * WHEEL_R * small + 0.03)
@@ -734,6 +736,9 @@ def build_track(mat):
             if dr < 0:
                 leg = leg[::-1]
             plate_x(bm, leg, x - 0.035, x + 0.035)
+            if dr < 0:   # à l'arrière, une jambe en A : la seconde branche revient sous le tube
+                back = [(ye + 0.19, BASE_Z + 0.05), (ye + 0.3, BASE_Z + 0.05), (ye + 0.05, RAIL_R * 0.4), (ye - 0.05, RAIL_R * 0.4)]
+                plate_x(bm, [(ye - 0.06 + 0.22 - (p[0] - ye) * 0 + (p[0] - ye - 0.22) * 1 + 0.0, p[1]) for p in back], x - 0.03, x + 0.03)
             box(bm, (x - 0.08, min(ye + dr * 0.14, ye + dr * 0.36), BASE_Z), (x + 0.08, max(ye + dr * 0.14, ye + dr * 0.36), BASE_Z + 0.05))
     g = RAIL_GAUGE / 2
     # le tube central, au ras des pavés, qui dépasse devant
@@ -899,7 +904,7 @@ def livery_image(path):
 # La mise en scène de la photo : socle noir miroir, mur blanc, lumière douce.
 
 VIEW = {   # œil, visée, focale (mm)
-    "photo": ((2.75, 1.95, 2.05), (-0.12, -0.12, 0.42), 27),
+    "photo": ((2.6, 1.85, 2.0), (-0.2, -0.25, 0.42), 25),
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
@@ -925,10 +930,11 @@ def stage():
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=40)
     wall = new_object("stage_wall", bm, [material("stage_white", (0.86, 0.86, 0.88), 0.95)])
     wb = MATS["stage_white"].node_tree.nodes["Principled BSDF"]   # un mur blanc-gris uniforme
-    wb.inputs["Emission Color"].default_value = (0.8, 0.8, 0.82, 1)
-    wb.inputs["Emission Strength"].default_value = 0.62
+    wb.inputs["Base Color"].default_value = (0.0, 0.0, 0.0, 1)       # un mur gris-blanc uniforme : il n'est que lumière
+    wb.inputs["Emission Color"].default_value = (0.74, 0.745, 0.76, 1)
+    wb.inputs["Emission Strength"].default_value = 1.0
     wall.rotation_euler = (0, rad(90), 0)
-    wall.location = (-3.0, 0, 3)
+    wall.location = (-1.7, 0, 3)
     OBJECTS.remove(wall)
     for name, loc, size, energy in (("key", (4.5, 2.0, 2.6), 5.0, 290), ("fill", (3.5, -3.5, 2.2), 6.0, 160),
                                     ("top", (-0.5, 0.0, 5.5), 6.0, 70), ("wall", (-0.8, 0.0, 4.6), 3.0, 0.0)):
@@ -1002,16 +1008,16 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     tex = None if GREY else livery_image(os.path.abspath(os.path.join(OUT, "wagon_livery.png")))
     clay = (0.6, 0.6, 0.6)
-    pla = 0.48   # PLA satiné : ni vernis ni mat, et peu de reflet
-    paint = material("Paint", (1, 1, 1) if tex else clay, pla, image=tex, spec=0.22, layers=True)
+    pla = 0.36   # PLA satiné : un léger reflet
+    paint = material("Paint", (1, 1, 1) if tex else clay, pla, image=tex, spec=0.32, layers=True)
     shell = material("Shell", lin(COLOURS["orange"]) if tex else clay, pla, spec=0.22, layers=True)
     interior = material("Interior", lin(COLOURS["interior"]) if tex else clay, 0.55, spec=0.2)
     yellow = material("Yellow", lin(COLOURS["yellow"]) if tex else clay, pla, spec=0.22, layers=True)
     dark = material("Skirt", lin("#0c0c0e"), 0.5)
     mats = {
         "copper": material("Copper", lin("#e07a3c"), 0.16, 1.0),
-        "hub": material("Hub", lin("#a6a9ae"), 0.55, 0.0),
-        "disc": material("Disc", lin("#6f7277"), 0.6, 0.0),
+        "hub": material("Hub", lin("#8e9196"), 0.55, 0.0),
+        "disc": material("Disc", lin("#7b7e83"), 0.6, 0.0),
         "frame": material("Frame", lin("#0d0d0f"), 0.5),
     }
     seat = material("Seat", lin("#111113"), 0.55)
@@ -1037,10 +1043,11 @@ def main():
     for o in [nose] + tub[:2]:
         lay_uv(o)
     # La caisse descend ; les bogies remontent d'autant : les roues restent sur les tubes.
+    # Le bogie arrière (celui de l'attelage) est plus haut, sur la jambe en A du bout du rail.
     root.location.z = -BODY_DROP
     for o in root.children:
         if o.name.startswith("Bogie"):
-            o.location.z += BODY_DROP
+            o.location.z += BODY_DROP + (0.1 if o.name.startswith("BogieR") else 0.0)
     build_track(track_mat)
     log("triangles:", count_triangles())
     export(os.path.join(OUT, "wagon.glb"))
