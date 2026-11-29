@@ -629,78 +629,110 @@ def build_seats(shell, seat, restraint, interior):
 
 
 # ---------------------------------------------------------------------------
-# Roues : fin bandage cuivré, fond sombre, moyeu gris à 5 branches.
+# Roues (vrai train) : bandage noir épais au profil arrondi, tiré au tour ;
+# moyeu argent à face plate, en retrait du flanc du bandage (un anneau d'ombre),
+# cinq nervures fines ; chapeau d'axe au centre.
 
-def wheel_object(name, side, mats, scale=1.0):
+WHEEL_WIDE = 0.09   # le vrai bandage est large : sa face extérieure affleure le flanc
+
+
+def wheel_object(name, side, mats, scale=1.0, n=40):
     R = WHEEL_R * scale
-    w = WHEEL_W * scale
-    copper, dark, hub = mats
-    h = w / 2
     q = scale
+    h = WHEEL_WIDE * scale / 2
+    tire, disc, hub = mats
     bm = bmesh.new()
-    # bandage cuivré : une coupelle dont le bord fait l'anneau
-    ri = R - 0.022 * q
-    lathe(bm, [(-h, ri), (-h, R - 0.003 * q), (-h + 0.003 * q, R), (h - 0.003 * q, R), (h, R - 0.003 * q),
-               (h, ri), (h - 0.004 * q, ri)], 48, 0)
-    # fond de l'insert gris, en retrait, fermé derrière : pas un bol vide
-    lathe(bm, [(h - 0.004 * q, ri), (h - 0.03 * q, ri), (h - 0.03 * q, 0.0)], 48, 1)
-    lathe(bm, [(-h, 0.0), (-h, ri)], 32, 1)
-    # cinq larges rayons qui affleurent, séparés par des creux
-    for k in range(4):
-        rot = Matrix.Rotation(k * pi / 2 + pi / 4, 4, "X")
-        out = [(0.024 * q, 0.03 * q), (ri - 0.002 * q, 0.05 * q)]
-        poly = [(-out[0][1], out[0][0]), (out[0][1], out[0][0]), (out[1][1], out[1][0]), (-out[1][1], out[1][0])]
-        a = [rot @ Vector((h - 0.03 * q, u, v)) for u, v in poly]
-        b = [rot @ Vector((h - 0.004 * q, u, v)) for u, v in poly]
-        prism(bm, a, b, 2)
-    # moyeu, puis l'axe qui dépasse
-    lathe(bm, [(h - 0.03 * q, 0.034 * q), (h + 0.002 * q, 0.034 * q), (h + 0.006 * q, 0.028 * q), (h + 0.006 * q, 0.0)], 24, 2)
-    lathe(bm, [(h + 0.006 * q, 0.012 * q), (h + 0.03 * q, 0.012 * q), (h + 0.034 * q, 0.0)], 12, 1)
+    ri = R - 0.03 * q                 # le bandage noir : 3 cm d'épaisseur
+    c = 0.014 * q                     # l'arrondi des épaules du bandage
+    prof = [(-h + 0.004 * q, ri), (-h, ri + 0.004 * q), (-h, R - c)]
+    prof += [(-h + c - c * cos(rad(a)), R - c + c * sin(rad(a))) for a in (30, 60)]
+    prof += [(-h + c, R), (h - c, R)]
+    prof += [(h - c + c * sin(rad(a)), R - c + c * cos(rad(a))) for a in (30, 60)]
+    prof += [(h, R - c), (h, ri + 0.004 * q), (h - 0.004 * q, ri)]
+    lathe(bm, prof, n, 0)
+    # la face du moyeu, en retrait de 7 mm : plate, fermée ; le dos fermé aussi
+    rec = h - 0.007 * q
+    lathe(bm, [(h - 0.004 * q, ri), (rec, ri), (rec, 0.0)], n, 1)
+    lathe(bm, [(-h + 0.004 * q, 0.0), (-h + 0.004 * q, ri)], max(12, n // 2), 1)
+    # cinq nervures plates qui partent du chapeau
+    for k in range(5):
+        rot = Matrix.Rotation(k * 2 * pi / 5 + pi / 10, 4, "X")
+        u0, u1, wd = 0.03 * q, ri - 0.006 * q, 0.006 * q
+        poly = [(-wd, u0), (wd, u0), (wd, u1), (-wd, u1)]
+        prism(bm, [rot @ Vector((rec - 0.002 * q, a, b)) for a, b in poly],
+              [rot @ Vector((rec + 0.003 * q, a, b)) for a, b in poly], 1)
+    # le chapeau d'axe, puis l'écrou
+    lathe(bm, [(rec, 0.032 * q), (rec + 0.004 * q, 0.032 * q), (rec + 0.008 * q, 0.024 * q), (rec + 0.008 * q, 0.0)], 20, 2)
     if side < 0:   # construite pour son côté : la face extérieure regarde vers -x
         for v in bm.verts:
             v.co.x = -v.co.x
         bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
-    o = new_object(name, bm, [copper, dark, hub])
+    o = new_object(name, bm, [tire, disc, hub], recalc=False)
     sharp(o, 40)
     return o
 
 
 def build_bogie(tag, y, side, root, mats):
-    """side = +1 : rail de droite (x > 0)."""
-    node = bpy.data.objects.new(f"Bogie{tag}{'R' if side > 0 else 'L'}", None)
+    """side = +1 : rail de droite (x > 0). Repère du bogie : sur l'axe du tube.
+
+    Le vrai bogie Arrow : deux roues porteuses en tandem sous un carter noir
+    (un garde-boue plat dessus, aux bouts arrondis qui descendent sur les roues,
+    marqué « NOT A STEP »), une flasque noire derrière les roues, une roue de
+    guidage couchée contre le flanc intérieur du tube, une roue anti-soulèvement
+    sous le tube. Le bogie avant (sous le nez) a un carter qui déborde des roues ;
+    l'arrière, sous la cuve, reste en dessous de la caisse."""
+    s = side
+    node = bpy.data.objects.new(f"Bogie{tag}{'R' if s > 0 else 'L'}", None)
     bpy.context.scene.collection.objects.link(node)
     node.parent = root
-    node.location = (side * RAIL_GAUGE / 2, y, 0)
+    node.location = (s * RAIL_GAUGE / 2, y, 0)
     OBJECTS.append(node)
     wm = (mats["copper"], mats["disc"], mats["hub"])
     zc = RAIL_R + WHEEL_R
-    for k, dy in enumerate((-WHEEL_PITCH / 2, WHEEL_PITCH / 2)):
-        w = wheel_object(f"{node.name}_Wheel{k + 1}", side, wm)
-        w.parent = node
-        w.location = (0, dy, zc)
-    small = 0.42
-    u = wheel_object(f"{node.name}_Upstop", side, wm, small)
-    u.parent = node
-    u.location = (0, 0, -(RAIL_R + WHEEL_R * small))
-    bm = bmesh.new()
-    xi = -side * 0.055
-    # Le carter : un bloc noir qui enveloppe la moitié haute des deux roues (derrière et
-    # au-dessus), bouts arrondis ; la face extérieure des roues reste visible devant lui.
+    xo = s * 0.015                                   # face extérieure des roues au ras du flanc
     yf = WHEEL_PITCH / 2
-    rr = WHEEL_R + 0.012
-    hood = []
-    for a in range(180, -1, -15):
-        hood.append((-yf + rr * cos(rad(a)) * (1 if a >= 90 else 0) - (rr if a >= 90 else 0) * 0 + (0 if a < 90 else 0), 0))
-    hood = [(-yf - rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(90, -1, -15)]
-    hood += [(yf + rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(0, 91, 15)]
-    inner = [(yf + (rr + 0.045) * sin(rad(a)), zc + (rr + 0.045) * cos(rad(a))) for a in range(90, -1, -15)]
-    inner += [(-yf - (rr + 0.045) * sin(rad(a)), zc + (rr + 0.045) * cos(rad(a))) for a in range(0, 91, 15)]
-    hood = hood + inner   # une bande d'épaisseur 4,5 cm qui suit le dessus des deux roues
-    x0, x1 = sorted((-side * 0.06, side * 0.045))
-    plate_x(bm, hood, x0, x1)
-    box(bm, (-side * 0.2 - 0.06, -0.1, zc + rr - 0.02), (-side * 0.2 + 0.06, 0.1, SKIRT_Z + 0.03))
-    lo_z = -(RAIL_R + 2 * WHEEL_R * small + 0.03)
-    box(bm, (xi - 0.02, -0.05, lo_z), (xi + 0.02, 0.05, zc))          # le bras de la roue anti-soulèvement, côté intérieur
+    for k, dy in enumerate((-yf, yf)):
+        w = wheel_object(f"{node.name}_Wheel{k + 1}", s, wm)
+        w.parent = node
+        w.location = (xo, dy, zc)
+    small = 0.42
+    ru = WHEEL_R * small
+    u = wheel_object(f"{node.name}_Upstop", s, wm, small, 20)
+    u.parent = node
+    u.location = (0, -0.08, -(RAIL_R + ru))
+    g = wheel_object(f"{node.name}_Guide", s, wm, 0.4, 20)   # couchée : son axe est vertical
+    g.parent = node
+    g.rotation_euler = (0, rad(90), 0)
+    g.location = (-s * (RAIL_R + WHEEL_R * 0.4), 0.08, 0)
+
+    bm = bmesh.new()
+    rr = WHEEL_R + 0.014
+    t = 0.05
+    top = zc + rr + t
+    # Le garde-boue : un profil (y, z) au-dessus des deux roues, extrudé en x.
+    end = 70 if tag == "F" else 90                   # à l'avant, il s'arrête avant le bord du passage de roue
+    outer = [(-yf - (rr + t) * sin(rad(a)), zc + (rr + t) * cos(rad(a))) for a in range(end, -1, -10)]
+    outer += [(yf + (rr + t) * sin(rad(a)), zc + (rr + t) * cos(rad(a))) for a in range(0, end + 1, 10)]
+    inner = [(yf + rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(end, -1, -10)]
+    inner += [(-yf - rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(0, end + 1, 10)]
+    x_out = 0.10 if tag == "F" else 0.02           # à l'avant, il déborde : son dessus se voit du quai
+    x0, x1 = sorted((-s * 0.06, s * x_out))
+    plate_x(bm, outer + inner, x0, x1)
+    # la flasque derrière les roues : un contour en stade, du bas des roues au garde-boue
+    fl = rounded(-yf - 0.13, yf + 0.13, zc - 0.075, top - 0.01, 0.07, 4, 0.06)
+    x0, x1 = sorted((-s * 0.045, -s * 0.15))
+    plate_x(bm, fl, x0, x1)
+    # le pivot qui monte dans la caisse
+    box(bm, (-s * 0.2 - 0.06, -0.1, top - 0.03), (-s * 0.2 + 0.06, 0.1, SKIRT_Z + 0.03))
+    # bras de la roue anti-soulèvement (à côté du tube, pas au travers) et son axe
+    lo = -(RAIL_R + ru)
+    xa = -s * 0.105
+    box(bm, (xa - 0.02, -0.105, lo - 0.02), (xa + 0.02, -0.055, zc - 0.06))
+    x0, x1 = sorted((xa, -s * 0.02))
+    box(bm, (x0, -0.09, lo - 0.012), (x1, -0.07, lo + 0.012))
+    # montant de la roue de guidage
+    xg = -s * (RAIL_R + WHEEL_R * 0.4)
+    box(bm, (xg - 0.015, 0.065, 0.02), (xg + 0.015, 0.095, zc - 0.06))
     f = new_object(f"{node.name}_Frame", bm, [mats["frame"]])
     bm2 = bmesh.new()
     bm2.from_mesh(f.data)
@@ -710,17 +742,115 @@ def build_bogie(tag, y, side, root, mats):
     bevel(f, 0.006, 2, 25)
     sharp(f, 35)
     f.parent = node
+    if tag == "F" and not GREY:
+        # « NOT A STEP » en blanc sur le dessus du garde-boue, lu depuis le quai :
+        # le haut des lettres vers l'intérieur du wagon.
+        xm = s * (x_out - 0.06) / 2
+        d = decal(f"{node.name}_NotAStep", "NOT A STEP", "#e9e9e6", "#0d0d0f", (xm, 0.0, top + 0.0009),
+                  (0, s, 0), (-s, 0, 0), 0.05, rough=0.5, slant=0.2)
+        d.parent = node
     return node
 
 
 def build_coupler(mat):
     bm = bmesh.new()
     box(bm, (-0.08, BOGIE_R - 0.05, SKIRT_Z - 0.02), (0.08, REAR_Y + 0.12, SKIRT_Z + 0.06))
-    box(bm, (-RAIL_GAUGE / 2 + 0.12, BOGIE_F - 0.06, SKIRT_Z - 0.02), (RAIL_GAUGE / 2 - 0.12, BOGIE_F + 0.06, SKIRT_Z + 0.02))
+    for yb in (BOGIE_F, BOGIE_R):   # la traverse entre les deux bogies de chaque essieu
+        box(bm, (-RAIL_GAUGE / 2 + 0.12, yb - 0.06, SKIRT_Z - 0.02), (RAIL_GAUGE / 2 - 0.12, yb + 0.06, SKIRT_Z + 0.02))
     box(bm, (-0.12, BOGIE_R - 0.2, SKIRT_Z - 0.06), (0.12, BOGIE_R - 0.1, SKIRT_Z + 0.08))
     o = new_object("Chassis", bm, [mat])
     bevel(o, 0.008, 2, 25)
+    if not GREY:
+        build_lettering(o)
     return o
+
+
+# ---------------------------------------------------------------------------
+# Le lettrage, sans moteur de rendu : le texte avec la police de Blender,
+# converti en maillage ; ses triangles tracés dans un masque numpy
+# (suréchantillonné 4×4, puis un peu épaissi : les lettres des vrais
+# autocollants sont grasses ; « NOT A STEP » est en italique) ; le masque devient l'image d'une petite plaque
+# à UV, posée à un millimètre de la surface.
+
+def text_mask(body, px_h=72, pad=0.18, bold=0.025, ss=4, slant=0.0, font=None):
+    """Masque (lignes du bas vers le haut, comme les pixels de Blender) et
+    rapport largeur / hauteur. px_h : pixels pour la hauteur des capitales."""
+    bpy.ops.object.text_add()
+    ob = bpy.context.object
+    ob.data.body = body
+    path = os.path.join(bpy.utils.system_resource("DATAFILES", path="fonts") or "", font or "")
+    if font and os.path.exists(path):            # une police livrée avec Blender (sinon la police par défaut)
+        ob.data.font = bpy.data.fonts.load(path, check_existing=True)
+    bpy.ops.object.convert(target="MESH")
+    ob = bpy.context.object
+    me = ob.data
+    me.calc_loop_triangles()
+    co = np.array([v.co[:2] for v in me.vertices])
+    tri = np.array([lt.vertices[:] for lt in me.loop_triangles])
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    co[:, 0] += slant * (co[:, 1] - co[:, 1].min())      # l'italique : un cisaillement
+    cap = co[:, 1].max() - co[:, 1].min()                 # tout en capitales : la hauteur des lettres
+    k = px_h * ss / cap
+    pd = pad * px_h * ss
+    p = (co - co.min(0)) * k + pd
+    W = int(np.ceil(((co[:, 0].max() - co[:, 0].min()) * k + 2 * pd) / ss)) * ss
+    H = int(np.ceil((px_h * ss + 2 * pd) / ss)) * ss
+    m = np.zeros((H, W), bool)
+    for a, b, c in p[tri]:
+        lo = np.floor(np.minimum(np.minimum(a, b), c)).astype(int)
+        hi = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1
+        yy, xx = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]] + 0.5
+        e = [(q1[0] - q0[0]) * (yy - q0[1]) - (q1[1] - q0[1]) * (xx - q0[0]) for q0, q1 in ((a, b), (b, c), (c, a))]
+        inside = ((e[0] >= 0) & (e[1] >= 0) & (e[2] >= 0)) | ((e[0] <= 0) & (e[1] <= 0) & (e[2] <= 0))
+        m[lo[1]:hi[1], lo[0]:hi[0]] |= inside
+    r = int(round(bold * px_h * ss))                      # le gras : une dilatation par un disque
+    if r > 0:
+        g = m.copy()
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx * dx + dy * dy <= r * r:
+                    g |= np.roll(np.roll(m, dy, 0), dx, 1)
+        m = g
+    mask = m.reshape(H // ss, ss, W // ss, ss).mean(axis=(1, 3))
+    return mask, mask.shape[1] / mask.shape[0]
+
+
+def decal(name, body, fg, bg, centre, u, v, height, rough=0.22, coat=0.0, px_h=72, slant=0.0, bold=0.025, font=None):
+    """Une plaque à UV portant `body` : centre, sens de lecture u, haut des
+    lettres v (u × v sort de la surface), hauteur de la plaque en mètres."""
+    mask, aspect = text_mask(body, px_h, bold=bold, slant=slant, font=font)
+    hh, ww = mask.shape
+    col = np.array(hexcol(bg)) * (1 - mask[..., None]) + np.array(hexcol(fg)) * mask[..., None]
+    im = bpy.data.images.new(name, ww, hh, alpha=False)
+    im.colorspace_settings.name = "sRGB"
+    im.pixels.foreach_set(np.concatenate([col, np.ones((hh, ww, 1))], axis=2).astype(np.float32).ravel())
+    im.pack()
+    c, u, v = Vector(centre), Vector(u), Vector(v)
+    w = height * aspect
+    bm = bmesh.new()
+    vs = [bm.verts.new(c + u * (a * w / 2) + v * (b * height / 2)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    bm.faces.new(vs)
+    mat = material(f"Decal_{name}", (1, 1, 1), rough, coat=coat, image=im, spec=0.5)
+    o = new_object(name, bm, [mat], recalc=False)
+    uv = o.data.uv_layers.new(name="UVMap")
+    for li, st in zip(o.data.polygons[0].loop_indices, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        uv.data[li].uv = st
+    return o
+
+
+def build_lettering(parent):
+    """« 1L » « 2L » « 1R » « 2R » en jaune sur les flancs, sous chaque place :
+    sur la paroi orange juste au-dessus du liseré haut, sous l'assise."""
+    out = []
+    for k, yr in enumerate(ROWS):
+        for s, lr in ((-1, "L"), (1, "R")):
+            d = decal(f"Seat{k + 1}{lr}", f"{k + 1}{lr}", "#f7c81e", COLOURS["orange"],
+                      (s * (HALF_W + 0.0008), yr + 0.12, PIN_Z + 0.04), (0, s, 0), (0, 0, 1), 0.058, coat=0.7,
+                      bold=0.05, font="DejaVuSansMono.woff2")   # son « 1 » a un drapeau et un pied, comme sur la photo
+            d.parent = parent
+            out.append(d)
+    return out
 
 
 # ---------------------------------------------------------------------------
