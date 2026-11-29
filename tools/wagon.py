@@ -111,7 +111,7 @@ BOGIE_F = 0.62
 BOGIE_R = -1.52            # le bogie arrière dépasse derrière la cuve, avec l'attelage
 WHEEL_R = 0.15             # petites roues rentrées sous la sangle (juge, manche 6)
 WHEEL_W = 0.07
-WHEEL_PITCH = 0.36
+WHEEL_PITCH = 2 * 0.15 + 0.012   # les deux roues presque jointives
 ARCH = dict(y=BOGIE_F, z=0.30, R=0.42)   # le passage de roue avant dans le flanc du nez
 THETAS = (12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156, 168)
 # ---------------------------------------------------------------------------
@@ -167,7 +167,7 @@ def material(name, colour=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, coat=0.0, image
         sine = nt.nodes.new("ShaderNodeMath")
         sine.operation = "SINE"
         bump = nt.nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.12
+        bump.inputs["Strength"].default_value = 0.35
         bump.inputs["Distance"].default_value = 0.0004
         nt.links.new(tc.outputs["Object"], sep.inputs[0])
         nt.links.new(sep.outputs["Z"], mul.inputs[0])
@@ -586,22 +586,23 @@ def build_seats(shell, seat, restraint, interior):
             # Vrai wagon (photos du Carolina Cyclone) : une coque orange, et devant elle le gros
             # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
             # mesuré sur la planche côte à côte : les sièges dépassent de la paroi d'environ 0,4 × la paroi
-            plate_y(bm_o, rounded(-0.205, 0.205, 0.62, 1.55, 0.04, 4), -0.045, 0.0, m=m)          # coque (vue de dos)
-            plate_y(bm_o, rounded(-0.215, 0.215, 1.46, 1.55, 0.015, 2, 0.002), 0.0, 0.12, m=m)   # calotte
-            plate_y(bm_b, rounded(-0.215, 0.215, 0.62, 1.46, 0.03, 3), 0.0, 0.12, m=m)          # rembourrage noir
+            plate_y(bm_o, rounded(-0.165, 0.165, 0.62, 1.55, 0.04, 4), -0.045, 0.0, m=m)          # coque (vue de dos)
+            plate_y(bm_o, rounded(-0.175, 0.175, 1.46, 1.55, 0.015, 2, 0.002), 0.0, 0.12, m=m)   # calotte
+            plate_y(bm_b, rounded(-0.17, 0.17, 0.62, 1.46, 0.03, 3), 0.0, 0.12, m=m)           # rembourrage noir
             for s in (-1, 1):
-                plate_y(bm_b, rounded(s * 0.215 - 0.03, s * 0.215 + 0.03, 0.66, 1.02, 0.02, 3), 0.05, 0.19, m=m)
-            box(bm_b, (sx - 0.215, yb + 0.1, 0.63), (sx + 0.215, yb + 0.52, 0.72))                 # assise
+                plate_y(bm_b, rounded(s * 0.17 - 0.025, s * 0.17 + 0.025, 0.66, 1.0, 0.02, 3), 0.05, 0.17, m=m)
+            box(bm_b, (sx - 0.17, yb + 0.1, 0.63), (sx + 0.17, yb + 0.5, 0.71))                   # assise
             box(bm_i, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
             # harnais : un arceau en U renversé, détaché du dossier (un vide entre les deux) :
             # deux montants plats qui partent du haut du dossier, avancent, puis descendent
-            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.48), (0, 0.22, 1.46), (0, 0.26, 1.15), (0, 0.33, 0.84)], 0.07)], 0.095)
+            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.48), (0, 0.22, 1.46), (0, 0.26, 1.15), (0, 0.33, 0.84)], 0.07)], 0.075)
             for s in (-1, 1):
-                x = sx + s * 0.2
-                plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.036, x + 0.036)
+                x = sx + s * 0.185
+                plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.026, x + 0.026)
                 # poignée en fil, de chaque côté, qui dépasse au-dessus de la paroi
                 xo = x + s * 0.03
-                tube(bm_r, fillet([(xo, yb + 0.3, 1.24), (xo + s * 0.1, yb + 0.3, 1.26), (xo + s * 0.1, yb + 0.08, 1.42), (xo, yb + 0.06, 1.42)], 0.025), 0.014, 8)
+                reach = 0.2 if s * sx > 0 else 0.08   # côté paroi, la poignée dépasse nettement de la caisse
+                tube(bm_r, fillet([(xo, yb + 0.28, 1.22), (xo + s * reach, yb + 0.28, 1.26), (xo + s * reach, yb + 0.08, 1.4), (xo, yb + 0.06, 1.4)], 0.025), 0.016, 8)
             box(bm_r, (sx - 0.23, yb + 0.28, 0.8), (sx + 0.23, yb + 0.4, 0.89))                     # barre ventrale
     o = new_object("SeatCaps", bm_o, [shell])
     bevel(o, 0.004, 1, 25)
@@ -672,30 +673,28 @@ def build_bogie(tag, y, side, root, mats):
     u.location = (0, 0, -(RAIL_R + WHEEL_R * small))
     bm = bmesh.new()
     xi = -side * 0.055
-    # la sangle : une bande noire mince qui passe sur les deux roues et redescend devant la roue avant
+    # Le carter : un bloc noir qui enveloppe la moitié haute des deux roues (derrière et
+    # au-dessus), bouts arrondis ; la face extérieure des roues reste visible devant lui.
     yf = WHEEL_PITCH / 2
-    rr = WHEEL_R + 0.004      # la sangle coiffe le haut des roues, côté intérieur
-    path = [(-yf - 0.12, zc + rr)] + [(yf + rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(0, 101, 10)]
-    # un seul balayage fermé : à chaque point, une section rectangulaire (travers × épaisseur)
-    x0, x1 = sorted((-side * 0.055, side * 0.012))
-    P = [Vector((0, y, z)) for y, z in path]
-    rings = []
-    for i, pnt in enumerate(P):
-        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
-        out = pnt + Vector((0, -d.z, d.y)) * 0.06
-        rings.append([bm.verts.new((x0, pnt.y, pnt.z)), bm.verts.new((x1, pnt.y, pnt.z)),
-                      bm.verts.new((x1, out.y, out.z)), bm.verts.new((x0, out.y, out.z))])
-    for A, B in zip(rings, rings[1:]):
-        for k in range(4):
-            bm.faces.new((A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]))
-    bm.faces.new(rings[0][::-1])
-    bm.faces.new(rings[-1])
-    box(bm, (xi - 0.03, -yf - 0.12, zc + rr - 0.01), (xi + 0.01, yf, zc + rr + 0.03))
-    box(bm, (-side * 0.2 - 0.06, -0.1, zc + rr + 0.02), (-side * 0.2 + 0.06, 0.1, SKIRT_Z + 0.03))
+    rr = WHEEL_R + 0.03
+    hood = []
+    for a in range(180, -1, -15):
+        hood.append((-yf + rr * cos(rad(a)) * (1 if a >= 90 else 0) - (rr if a >= 90 else 0) * 0 + (0 if a < 90 else 0), 0))
+    hood = [(-yf - rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(90, -1, -15)]
+    hood += [(yf + rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(0, 91, 15)]
+    hood += [(yf + rr, zc - 0.01), (-yf - rr, zc - 0.01)]
+    x0, x1 = sorted((-side * 0.075, side * 0.02))
+    plate_x(bm, hood, x0, x1)
+    box(bm, (-side * 0.2 - 0.06, -0.1, zc + rr - 0.02), (-side * 0.2 + 0.06, 0.1, SKIRT_Z + 0.03))
     lo_z = -(RAIL_R + 2 * WHEEL_R * small + 0.03)
     box(bm, (xi - 0.02, -0.05, lo_z), (xi + 0.02, 0.05, zc))          # le bras de la roue anti-soulèvement, côté intérieur
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
     f = new_object(f"{node.name}_Frame", bm, [mats["frame"]])
+    bm2 = bmesh.new()
+    bm2.from_mesh(f.data)
+    bmesh.ops.triangulate(bm2, faces=[fc for fc in bm2.faces if len(fc.verts) > 4], quad_method="BEAUTY", ngon_method="EAR_CLIP")
+    bm2.to_mesh(f.data)
+    bm2.free()
+    bevel(f, 0.006, 2, 25)
     sharp(f, 35)
     f.parent = node
     return node
@@ -715,7 +714,7 @@ def build_coupler(mat):
 # Le tronçon de rail : une échelle basse. Deux tubes qui se recourbent vers le
 # socle aux deux bouts ; dessous, des montants à goussets et des patins plats.
 
-TRACK_Y = (-1.25, 1.8)    # le rail s'arrête à l'aplomb du nez
+TRACK_Y = (-1.88, 1.8)    # du dessous du bogie arrière jusqu'à l'aplomb du nez
 
 
 def build_track(mat):
@@ -729,16 +728,19 @@ def build_track(mat):
     for x in (-RAIL_GAUGE / 2, RAIL_GAUGE / 2):
         # coupé franc à l'arrière ; à l'avant le tube redescend en courbe jusqu'au socle
         tube(bm, [(x, y0, 0), (x, y1, 0)], RAIL_R, 24)
-        # la ferrure plate en « C » qui ferme le bout du rail et descend au socle
-        c_out = [(y1 - 0.06, RAIL_R * 0.5), (y1 + 0.1, RAIL_R * 0.5), (y1 + 0.1, BASE_Z), (y1 - 0.12, BASE_Z),
-                 (y1 - 0.12, BASE_Z + 0.06), (y1 + 0.04, BASE_Z + 0.06), (y1 + 0.04, -RAIL_R - 0.01), (y1 - 0.06, -RAIL_R - 0.01)]
-        plate_x(bm, c_out, x - 0.035, x + 0.035)
-        box(bm, (x - 0.065, y0 + 0.012, BASE_Z), (x + 0.065, y0 + 0.048, -RAIL_R + 0.01))   # montant plat au bout arrière
+        # à chaque bout, une jambe plate en biais du bout du tube jusqu'au socle, et son pied
+        for ye, dr in ((y1, 1), (y0, -1)):
+            leg = [(ye - dr * 0.05, RAIL_R * 0.4), (ye + dr * 0.05, RAIL_R * 0.4), (ye + dr * 0.3, BASE_Z + 0.05), (ye + dr * 0.19, BASE_Z + 0.05)]
+            if dr < 0:
+                leg = leg[::-1]
+            plate_x(bm, leg, x - 0.035, x + 0.035)
+            box(bm, (x - 0.08, min(ye + dr * 0.14, ye + dr * 0.36), BASE_Z), (x + 0.08, max(ye + dr * 0.14, ye + dr * 0.36), BASE_Z + 0.05))
     g = RAIL_GAUGE / 2
     # le tube central, au ras des pavés, qui dépasse devant
     tube(bm, [(0, y0 + 0.05, SPINE_Z), (0, y1, SPINE_Z)], SPINE_R, 24)
-    tube(bm, [(-g, y1 + 0.02, -0.2), (g, y1 + 0.02, -0.2)], 0.04, 16)   # entretoise entre les deux ferrures
-    for ty in (-0.95, -0.05, 0.85, 1.6):
+    for ye, dr in ((y1, 1), (y0, -1)):
+        tube(bm, [(-g, ye + dr * 0.17, -0.2), (g, ye + dr * 0.17, -0.2)], 0.04, 16)   # entretoise entre les deux jambes
+    for ty in (-1.5, -0.6, 0.3, 1.2):
         for side in (-1, 1):
             x = side * RAIL_GAUGE / 2
             box(bm, (x - 0.06, ty - 0.02, BASE_Z), (x + 0.06, ty + 0.02, -RAIL_R + 0.012))        # montant en plaque
@@ -839,7 +841,6 @@ def paint_livery():
         t = t_n(y)
         # le triangle plus foncé au-dessus du pli du flanc
         zc = (HOOD_TOP - 0.03) + (LOWN(NOSE_TIP) + 0.016 - (HOOD_TOP - 0.03)) * t
-        col = mix(col, smooth(zc - E, zc + E, z) * smooth(TUB_FRONT + 0.005, TUB_FRONT + 0.006, y), "deep")
         pz = PIN_Z + (LOWN(NOSE_TIP) + 0.01 - PIN_Z) * t ** 1.3
         col = mix(col, smooth(pz - 0.004 - E, pz - 0.004 + E, z) * (1 - smooth(pz + 0.004 - E, pz + 0.004 + E, z)), "pin")
         well = 1 - smooth(ARCH["R"] + 0.006 - E, ARCH["R"] + 0.006 + E, np.hypot(y - ARCH["y"], z - ARCH["z"]))
@@ -898,7 +899,7 @@ def livery_image(path):
 # La mise en scène de la photo : socle noir miroir, mur blanc, lumière douce.
 
 VIEW = {   # œil, visée, focale (mm)
-    "photo": ((3.05, 2.3, 2.45), (-0.1, -0.1, 0.42), 30),
+    "photo": ((2.75, 1.95, 2.05), (-0.12, -0.12, 0.42), 27),
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
