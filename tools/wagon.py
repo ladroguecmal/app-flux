@@ -77,25 +77,29 @@ def log(*a):
 # ---------------------------------------------------------------------------
 # Le contrat : mesures (m), lues sur la photo de référence (voir notes.md).
 # Hauteurs relevées sur le flanc, du bas de jupe (0) au haut de paroi (1) :
-# jupe 0–0,14, barre jaune 0,14–0,30, bandeau orange 0,30–0,39, liseré 0,39,
-# fond d'échancrure avant 0,52, arrière 0,70, paroi 1.
+# châssis noir 0–0,16 (en retrait), barre jaune 0,16–0,34 (en retrait), liseré,
+# bandeau orange 0,34–0,52 (en saillie), liseré, paroi jusqu'à 1 ; fond
+# d'échancrure avant juste au-dessus du liseré haut, arrière vers 0,73.
 
 RAIL_GAUGE = 1.40          # entre axes des deux tubes : les roues affleurent le flanc
-RAIL_R = 0.065
-BASE_Z = -0.48             # dessus du socle noir : le rail est une échelle basse
+RAIL_R = 0.085
+BASE_Z = -0.36             # dessus du socle noir : le rail est une échelle basse
+SPINE_Z = BASE_Z + 0.115   # le tube central, au ras des pavés
+SPINE_R = 0.07
 
 HALF_W = 0.76
 REAR_Y = -1.30
 TUB_FRONT = 0.30           # la cuve s'arrête ici, le nez commence
 NOSE_TIP = 1.85
-SKIRT_Z = 0.40             # bas de la jupe noire
-FLOOR_Z = 0.52             # haut de la jupe, plancher
-YELLOW_TOP = 0.675         # la barre jaune : FLOOR_Z → YELLOW_TOP
-PIN_Z = 0.76               # le liseré lavande sur la cuve
+SKIRT_Z = 0.40             # bas du châssis noir
+FLOOR_Z = 0.545            # haut du châssis, bas de la barre jaune, plancher
+YELLOW_TOP = 0.72          # la barre jaune (en retrait) : FLOOR_Z → YELLOW_TOP ; liseré bas
+PIN_Z = 0.91               # le bandeau orange en saillie : YELLOW_TOP → PIN_Z ; liseré haut
 WALL_TOP = 1.30
 MID_TOP = 1.27             # la paroi entre les deux rangées
-NOTCH_F = 0.88             # fond de l'échancrure avant (rangée 1)
-NOTCH_R = 1.04             # fond de l'échancrure arrière (rangée 2)
+NOTCH_F = 0.94             # fond de l'échancrure avant (rangée 1), juste au-dessus du liseré
+NOTCH_R = 1.08             # fond de l'échancrure arrière (rangée 2)
+PROUD = 0.012              # saillie du bandeau ; la barre jaune est en retrait de 8 mm
 HOOD_TOP = 1.13            # le dessus du capot contre la cuve
 WALL_T = 0.07
 ROWS = (-0.40, -1.15)      # le dossier de chaque rangée (y)
@@ -133,7 +137,7 @@ def lerp(a, b, t):
 MATS = {}
 
 
-def material(name, colour=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, coat=0.0, image=None, spec=0.5):
+def material(name, colour=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, coat=0.0, image=None, spec=0.5, layers=False):
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name)
@@ -150,6 +154,24 @@ def material(name, colour=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, coat=0.0, image
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
         t.image = image
         m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    if layers:
+        # les stries d'une impression : de fines couches horizontales (un relief, ignoré par le glTF)
+        nt = m.node_tree
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        mul.inputs[1].default_value = 2 * pi / 0.004
+        sine = nt.nodes.new("ShaderNodeMath")
+        sine.operation = "SINE"
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.12
+        bump.inputs["Distance"].default_value = 0.0004
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        nt.links.new(sep.outputs["Z"], mul.inputs[0])
+        nt.links.new(mul.outputs[0], sine.inputs[0])
+        nt.links.new(sine.outputs[0], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
     MATS[name] = m
     return m
 
@@ -330,11 +352,14 @@ def fillet(pts, r, n=6):
 # l'avant (le pli en diagonale de la photo), dessus légèrement bombé. Les
 # courbes le long du wagon donnent les hauteurs ; aucune subdivision.
 
-TOPN = curve([(0.30, HOOD_TOP), (0.45, HOOD_TOP - 0.004), (0.70, 1.095), (1.05, 1.005), (1.45, 0.89), (1.85, 0.775)], 0.25)
-LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.52), (1.40, 0.615), (1.85, 0.695)], 0.25)
-HWN = curve([(0.30, HALF_W), (1.40, HALF_W + 0.008), (1.85, HALF_W + 0.018)], 0.3)
-CHAMF = curve([(0.30, 0.0), (0.55, 0.035), (1.85, 0.215)], 0.15)
-CROWN = 0.035
+# Manche 3 : « une surface réglée presque droite qui descend doucement, avec
+# un léger bombé transversal ; le bord avant large, une lèvre étroite rabattue
+# vers le bas, avec une épaisseur visible ».
+TOPN = curve([(0.30, HOOD_TOP), (1.85, 0.80)], 0.05)
+LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.56), (1.40, 0.665), (1.85, 0.735)], 0.25)
+HWN = curve([(0.30, HALF_W + PROUD), (1.40, HALF_W + PROUD + 0.006), (1.85, HALF_W + PROUD + 0.014)], 0.3)
+CHAMF = curve([(0.30, 0.0), (0.55, 0.02), (1.85, 0.13)], 0.15)
+CROWN = 0.05               # le dessus : deux pans qui se rejoignent sur une crête centrale
 
 
 def tn(y):
@@ -349,7 +374,7 @@ def crease_z(y):
 def edge_z(y):
     """L'arête extérieure du dessus : un peu plus basse que l'axe, et
     tombante aux coins avant (le bec)."""
-    return TOPN(y) - lerp(0.0, 0.055, tn(y) ** 1.5)
+    return TOPN(y) - 0.004   # bord avant droit : les coins ne remontent ni ne tombent
 
 
 def pin_z(y):
@@ -370,20 +395,21 @@ def nose_section(y):
         (hw - 0.40, lo),
         (hw - 0.36, lo),
         (hw - 0.02, lo),
-        (hw, lo + 0.008),
+        (hw + 0.02 * (1 - tn(y)) + 0.006, lo + 0.004),      # la jupe du nez s'évase, en courbe concave
+        (hw + 0.004, lo + 0.06),
         (hw, zc),
         (hw - cw, te),
     ]
-    for s in (0.3, 0.6, 0.85):
-        pts.append(((hw - cw) * (1 - s), te + (zt - te) * sin(s * pi / 2)))
+    for s in (0.35, 0.7, 0.93):   # pans presque plans, crête vive au centre
+        pts.append(((hw - cw) * (1 - s), te + (zt - te) * (s + 0.06 * sin(s * pi))))
     pts.append((0.0, zt))
     # Le passage de roue : les points bas du flanc suivent le cercle.
     dy = y - ARCH["y"]
     if abs(dy) < ARCH["R"]:
         az = ARCH["z"] + math.sqrt(ARCH["R"] ** 2 - dy * dy)
-        for i, lift in ((2, 0.0), (3, 0.004), (4, 0.012)):
+        for i, lift in ((2, 0.0), (3, 0.004), (4, 0.012), (5, 0.06)):
             x, z = pts[i]
-            pts[i] = (x, min(max(z, az + lift), zc - 0.03 - (4 - i) * 0.01))
+            pts[i] = (x, min(max(z, az + lift), zc - 0.03 - (5 - i) * 0.01))
     return pts
 
 
@@ -421,8 +447,8 @@ def build_nose(mats):
     bmesh.ops.mirror(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], axis="X", merge_dist=1e-5)
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
     o = new_object("Nose", bm, mats)
-    bevel(o, 0.004, 2, 25)      # l'arête d'une pièce imprimée : vive, à peine cassée
-    sharp(o, 22)
+    bevel(o, 0.0025, 1, 25)     # l'arête d'une pièce imprimée : vive, à peine cassée
+    sharp(o, 9)                 # ombrage plat par facette
     return o
 
 
@@ -436,62 +462,71 @@ def wall_outline():
         (0.20, NOTCH_F), (0.02, NOTCH_F),          # échancrure avant : fond plat, pan avant court
         (-0.22, MID_TOP), (-0.47, MID_TOP),       # pan arrière long, puis la paroi entre les rangées
         (-0.54, NOTCH_R), (-0.83, NOTCH_R),       # échancrure arrière à pans coupés
-        (-0.90, WALL_TOP), (REAR_Y + 0.15, WALL_TOP),
-        (REAR_Y, WALL_TOP - 0.12),                # coin arrière chanfreiné
+        (-0.90, WALL_TOP), (REAR_Y + 0.03, WALL_TOP),
+        (REAR_Y, WALL_TOP - 0.03),                # coin arrière presque vif
     ]
 
 
-def build_tub(paint, shell, yellow, dark):
+def build_tub(paint, shell, yellow, dark, interior):
     bm = bmesh.new()
     outline = wall_outline()
     for s in (-1, 1):
-        plate_x(bm, outline, s * (HALF_W - WALL_T), s * HALF_W)
-    o = new_object("TubWalls", bm, [paint, shell])
+        plate_x(bm, [(y, max(z, PIN_Z)) for y, z in outline], s * (HALF_W - WALL_T), s * HALF_W)
+    o = new_object("TubWalls", bm, [paint, interior])
     bm = bmesh.new()
     bm.from_mesh(o.data)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method="BEAUTY", ngon_method="EAR_CLIP")
     bm.to_mesh(o.data)
     bm.free()
-    bevel(o, 0.005, 2, 25)
+    bevel(o, 0.0025, 1, 25)
     # paroi arrière, au profil du coin chanfreiné
     bm = bmesh.new()
     t = WALL_T
-    k = 0.12 / 0.15
-    rear_outline = [(REAR_Y, FLOOR_Z), (REAR_Y + t, FLOOR_Z), (REAR_Y + t, WALL_TOP - 0.12 + k * t), (REAR_Y, WALL_TOP - 0.12)]
+    rear_outline = [(REAR_Y, FLOOR_Z), (REAR_Y + t, FLOOR_Z), (REAR_Y + t, WALL_TOP), (REAR_Y + 0.03, WALL_TOP), (REAR_Y, WALL_TOP - 0.03)]
     # entre les deux flancs, pas par-dessus : sinon deux faces se superposent au coin
     a = [(-HALF_W + WALL_T - 0.002, y, z) for y, z in rear_outline]
     b = [(HALF_W - WALL_T + 0.002, y, z) for y, z in rear_outline]
     prism(bm, a, b)
-    rear = new_object("TubRear", bm, [paint, shell])
-    bevel(rear, 0.005, 2, 25)
-    # barre jaune, légèrement en saillie, bout avant arrondi
+    rear = new_object("TubRear", bm, [paint, interior])
+    bevel(rear, 0.0025, 1, 25)
+    # Le flanc en trois étages réels : bandeau orange en saillie entre deux
+    # liserés, barre jaune en retrait (bout avant arrondi), châssis noir plus en retrait.
+    bm = bmesh.new()
+    for s in (-1, 1):
+        plate_x(bm, [(REAR_Y, YELLOW_TOP), (TUB_FRONT, YELLOW_TOP), (TUB_FRONT, PIN_Z), (REAR_Y, PIN_Z)], s * (HALF_W - WALL_T), s * (HALF_W + PROUD))
+    band = new_object("Band", bm, [shell])
+    bevel(band, 0.002, 1, 25)
+    bm = bmesh.new()
+    for s in (-1, 1):
+        for z in (YELLOW_TOP, PIN_Z):
+            box(bm, (min(s * (HALF_W - 0.01), s * (HALF_W + PROUD + 0.002)), REAR_Y, z - 0.004), (max(s * (HALF_W - 0.01), s * (HALF_W + PROUD + 0.002)), TUB_FRONT, z + 0.004))
+    pins = new_object("Pinstripes", bm, [material("Pin", lin(COLOURS["pin"]), 0.4, spec=0.3)])
     bm = bmesh.new()
     r = 0.15
-    yb = [(REAR_Y + 0.005, FLOOR_Z + 0.002), (0.27, FLOOR_Z + 0.002)]
+    yb = [(REAR_Y + 0.005, FLOOR_Z), (0.27, FLOOR_Z)]
     yb += [(0.27 - r + r * cos(rad(a)), YELLOW_TOP - r + r * sin(rad(a))) for a in range(0, 91, 10)]
     yb += [(REAR_Y + 0.005, YELLOW_TOP)]
     for s in (-1, 1):
-        plate_x(bm, yb, s * (HALF_W - 0.03), s * (HALF_W + 0.009))
+        plate_x(bm, yb, s * (HALF_W - WALL_T), s * (HALF_W - 0.008))
     ybar = new_object("YellowBar", bm, [yellow])
-    bevel(ybar, 0.018, 3, 25)
-    # jupe noire, en retrait
+    bevel(ybar, 0.01, 2, 25)
     bm = bmesh.new()
-    box(bm, (-HALF_W + 0.03, REAR_Y + 0.01, SKIRT_Z), (HALF_W - 0.03, TUB_FRONT - 0.005, FLOOR_Z + 0.004))
+    box(bm, (-HALF_W + 0.04, REAR_Y + 0.01, SKIRT_Z), (HALF_W - 0.04, TUB_FRONT - 0.005, FLOOR_Z))
     skirt = new_object("Skirt", bm, [dark])
-    bevel(skirt, 0.006, 2, 25)
+    bevel(skirt, 0.004, 1, 25)
     # plancher
     bm = bmesh.new()
     box(bm, (-HALF_W + WALL_T, REAR_Y + WALL_T, FLOOR_Z), (HALF_W - WALL_T, TUB_FRONT, FLOOR_Z + 0.03))
-    floor = new_object("Floor", bm, [material("Floor", lin("#202124"), 0.8)])
-    # Les faces tournées vers l'intérieur de la cuve, et le dessus des parois : orange uni (Shell).
+    floor = new_object("Floor", bm, [interior])
+    # Les faces tournées vers l'intérieur de la cuve : rouge-orangé foncé, comme sur la photo.
     for ob in (o, rear):
         for p in ob.data.polygons:
             c = p.center
             inward = abs(c.x) > 0.5 and p.normal.x * (1 if c.x > 0 else -1) < -0.5
             front_in = ob is rear and p.normal.y > 0.5
-            p.material_index = 1 if (inward or front_in or p.normal.z > 0.5) else 0
+            p.material_index = 1 if (inward or front_in) else 0
         sharp(ob, 25)
-    return [o, rear, ybar, skirt, floor]
+    return [o, rear, band, pins, ybar, skirt, floor]
 
 
 # ---------------------------------------------------------------------------
@@ -538,36 +573,42 @@ def thick_path(path, w):
     return [(v.y, v.z) for v in pts]
 
 
-def build_seats(shell, seat, restraint):
+def build_seats(shell, seat, restraint, interior):
+    bm_i = bmesh.new()
     bm_o = bmesh.new()
     bm_b = bmesh.new()
     bm_r = bmesh.new()
     for yb in ROWS:
         for sx in SEAT_X:
             m = seat_frame(sx, yb)
-            plate_y(bm_b, rounded(-0.215, 0.215, 0.62, 1.47, 0.03, 3), 0.0, 0.11, m=m)          # dossier
-            plate_y(bm_o, rounded(-0.225, 0.225, 1.47, 1.6, 0.025, 3, 0.004), -0.005, 0.115, m=m)  # chapeau
+            plate_y(bm_b, rounded(-0.215, 0.215, 0.62, 1.58, 0.02, 3), 0.0, 0.11, m=m)          # dossier
+            plate_y(bm_o, rounded(-0.215, 0.215, 1.58, 1.68, 0.012, 2, 0.002), 0.0, 0.11, m=m)   # calotte
             for s in (-1, 1):
                 plate_y(bm_b, rounded(s * 0.215 - 0.03, s * 0.215 + 0.03, 0.66, 1.02, 0.02, 3), 0.05, 0.19, m=m)
             box(bm_b, (sx - 0.215, yb + 0.1, 0.63), (sx + 0.215, yb + 0.52, 0.72))                 # assise
-            box(bm_o, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
+            box(bm_i, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
             # harnais : deux bras plats en L qui descendent du haut du dossier
-            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.03, 1.43), (0, 0.24, 1.43), (0, 0.37, 1.08), (0, 0.4, 0.8)], 0.07)], 0.06)
+            # harnais : un arceau en U renversé, détaché du dossier (un vide entre les deux) :
+            # deux montants plats qui partent du haut du dossier, avancent, puis descendent
+            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.6), (0, 0.24, 1.58), (0, 0.27, 1.2), (0, 0.33, 0.84)], 0.07)], 0.07)
             for s in (-1, 1):
-                x = sx + s * 0.185
-                plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.022, x + 0.022)
-                # poignée : un cadre de fil rectangulaire sur le côté du bras
-                xo = x + s * 0.045
-                tube(bm_r, fillet([(xo, yb + 0.33, 1.26), (xo + s * 0.03, yb + 0.33, 1.34), (xo + s * 0.03, yb + 0.12, 1.34), (xo, yb + 0.12, 1.26)], 0.02), 0.011, 8)
-            box(bm_r, (sx - 0.2, yb + 0.36, 0.76), (sx + 0.2, yb + 0.46, 0.84))                    # barre ventrale
+                x = sx + s * 0.2
+                plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.028, x + 0.028)
+                # poignée en fil, de chaque côté, qui dépasse au-dessus de la paroi
+                xo = x + s * 0.03
+                tube(bm_r, fillet([(xo, yb + 0.27, 1.1), (xo + s * 0.07, yb + 0.27, 1.12), (xo + s * 0.07, yb + 0.27, 1.36), (xo, yb + 0.26, 1.38)], 0.025), 0.013, 8)
+            box(bm_r, (sx - 0.23, yb + 0.28, 0.8), (sx + 0.23, yb + 0.4, 0.89))                     # barre ventrale
     o = new_object("SeatCaps", bm_o, [shell])
-    bevel(o, 0.008, 2, 25)
+    bevel(o, 0.004, 1, 25)
+    i = new_object("SeatBases", bm_i, [interior])
+    bevel(i, 0.004, 1, 25)
     b = new_object("Seats", bm_b, [seat])
-    bevel(b, 0.012, 2, 25)
+    bevel(b, 0.01, 2, 25)
     r = new_object("Restraints", bm_r, [restraint])
-    for ob in (o, b, r):
+    bevel(r, 0.006, 1, 25)
+    for ob in (o, i, b, r):
         sharp(ob, 35)
-    return [o, b, r]
+    return [o, i, b, r]
 
 
 # ---------------------------------------------------------------------------
@@ -580,20 +621,24 @@ def wheel_object(name, side, mats, scale=1.0):
     h = w / 2
     q = scale
     bm = bmesh.new()
-    lathe(bm, [(-h, R - 0.026 * q), (-h, R - 0.004 * q), (-h + 0.004 * q, R), (h - 0.004 * q, R), (h, R - 0.004 * q),
-               (h, R - 0.026 * q), (h - 0.006 * q, R - 0.028 * q), (-h + 0.006 * q, R - 0.028 * q), (-h, R - 0.026 * q)], 48, 0)
-    lathe(bm, [(h - 0.006 * q, R - 0.028 * q), (h - 0.012 * q, R - 0.03 * q), (-h + 0.004 * q, R - 0.03 * q)], 48, 1)
-    star = []
-    ro = R - 0.03 * q
-    for i in range(5 * 16):
-        a = 2 * pi * i / (5 * 16)
-        k = (i % 16) / 16
-        spoke = max(0.0, cos(k * 2 * pi)) ** 2
-        r = 0.03 * q + (ro - 0.03 * q) * (0.28 + 0.72 * spoke)
-        star.append((r * cos(a), r * sin(a)))
-    prism(bm, [(-h * 0.2, y, z) for y, z in star], [(h - 0.008 * q, y, z) for y, z in star], 2)
-    lathe(bm, [(-h * 0.2, 0.0), (-h * 0.2, 0.026 * q), (h + 0.002 * q, 0.026 * q), (h + 0.006 * q, 0.0)], 20, 2)
-    lathe(bm, [(-h, R - 0.03 * q), (-h, 0.0)], 32, 1)   # fond fermé : pas un bol vide
+    # bandage cuivré : une coupelle dont le bord fait l'anneau
+    ri = R - 0.022 * q
+    lathe(bm, [(-h, ri), (-h, R - 0.003 * q), (-h + 0.003 * q, R), (h - 0.003 * q, R), (h, R - 0.003 * q),
+               (h, ri), (h - 0.004 * q, ri)], 48, 0)
+    # fond de l'insert gris, en retrait, fermé derrière : pas un bol vide
+    lathe(bm, [(h - 0.004 * q, ri), (h - 0.03 * q, ri), (h - 0.03 * q, 0.0)], 48, 1)
+    lathe(bm, [(-h, 0.0), (-h, ri)], 32, 1)
+    # cinq larges rayons qui affleurent, séparés par des creux
+    for k in range(5):
+        rot = Matrix.Rotation(k * 2 * pi / 5, 4, "X")
+        out = [(0.024 * q, 0.017 * q), (ri - 0.002 * q, 0.03 * q)]
+        poly = [(-out[0][1], out[0][0]), (out[0][1], out[0][0]), (out[1][1], out[1][0]), (-out[1][1], out[1][0])]
+        a = [rot @ Vector((h - 0.03 * q, u, v)) for u, v in poly]
+        b = [rot @ Vector((h - 0.004 * q, u, v)) for u, v in poly]
+        prism(bm, a, b, 2)
+    # moyeu, puis l'axe qui dépasse
+    lathe(bm, [(h - 0.03 * q, 0.034 * q), (h + 0.002 * q, 0.034 * q), (h + 0.006 * q, 0.028 * q), (h + 0.006 * q, 0.0)], 24, 2)
+    lathe(bm, [(h + 0.006 * q, 0.012 * q), (h + 0.03 * q, 0.012 * q), (h + 0.034 * q, 0.0)], 12, 1)
     if side < 0:   # construite pour son côté : la face extérieure regarde vers -x
         for v in bm.verts:
             v.co.x = -v.co.x
@@ -610,7 +655,7 @@ def build_bogie(tag, y, side, root, mats):
     node.parent = root
     node.location = (side * RAIL_GAUGE / 2, y, 0)
     OBJECTS.append(node)
-    wm = (mats["copper"], mats["frame"], mats["hub"])
+    wm = (mats["copper"], mats["disc"], mats["hub"])
     zc = RAIL_R + WHEEL_R
     for k, dy in enumerate((-WHEEL_PITCH / 2, WHEEL_PITCH / 2)):
         w = wheel_object(f"{node.name}_Wheel{k + 1}", side, wm)
@@ -626,17 +671,32 @@ def build_bogie(tag, y, side, root, mats):
     u.location = (0, 0, -(RAIL_R + WHEEL_R * small))
     bm = bmesh.new()
     xi = -side * 0.055
-    L = WHEEL_PITCH / 2 + WHEEL_R + 0.02
-    # carter noir derrière et au-dessus des roues : la face extérieure des roues reste visible
-    box(bm, (xi - 0.05, -L, zc - 0.1), (xi + 0.012, L, zc + 0.12))
-    plate_x(bm, rounded(-L, L, zc + 0.04, zc + WHEEL_R + 0.05, 0.12, 6, 0.001), xi, side * 0.045)
-    box(bm, (-side * 0.2 - 0.07, -0.12, zc + WHEEL_R + 0.02), (-side * 0.2 + 0.07, 0.12, SKIRT_Z + 0.03))
+    # la sangle : une bande noire mince qui passe sur les deux roues et redescend devant la roue avant
+    yf = WHEEL_PITCH / 2
+    rr = WHEEL_R + 0.012
+    path = [(-yf - 0.12, zc + rr)] + [(yf + rr * sin(rad(a)), zc + rr * cos(rad(a))) for a in range(0, 101, 10)]
+    # un seul balayage fermé : à chaque point, une section rectangulaire (travers × épaisseur)
+    x0, x1 = sorted((-side * 0.045, side * 0.04))
+    P = [Vector((0, y, z)) for y, z in path]
+    rings = []
+    for i, pnt in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+        out = pnt + Vector((0, -d.z, d.y)) * 0.03
+        rings.append([bm.verts.new((x0, pnt.y, pnt.z)), bm.verts.new((x1, pnt.y, pnt.z)),
+                      bm.verts.new((x1, out.y, out.z)), bm.verts.new((x0, out.y, out.z))])
+    for A, B in zip(rings, rings[1:]):
+        for k in range(4):
+            bm.faces.new((A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    box(bm, (xi - 0.03, -yf - 0.12, zc + rr - 0.01), (xi + 0.01, yf, zc + rr + 0.03))
+    box(bm, (-side * 0.2 - 0.06, -0.1, zc + rr + 0.02), (-side * 0.2 + 0.06, 0.1, SKIRT_Z + 0.03))
     xo = side * (RAIL_R + 2 * WHEEL_R * small + 0.02)
     box(bm, (xo - 0.013, -0.06, -0.15), (xo + 0.013, 0.06, 0.13))
     lo_z = -(RAIL_R + 2 * WHEEL_R * small + 0.03)
     box(bm, (min(xo, xi), -0.06, lo_z), (max(xo, xi), 0.06, lo_z + 0.025))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
     f = new_object(f"{node.name}_Frame", bm, [mats["frame"]])
-    bevel(f, 0.006, 2, 25)
     sharp(f, 35)
     f.parent = node
     return node
@@ -657,7 +717,7 @@ def build_coupler(mat):
 # Le tronçon de rail : une échelle basse. Deux tubes qui se recourbent vers le
 # socle aux deux bouts ; dessous, des montants à goussets et des patins plats.
 
-TRACK_Y = (-2.05, 1.72)   # le nez arrive presque au bout du rail
+TRACK_Y = (-2.05, 2.12)   # le rail dépasse un peu devant le nez
 
 
 def build_track(mat):
@@ -668,24 +728,25 @@ def build_track(mat):
     r = 0.2
     bm = bmesh.new()
     for x in (-RAIL_GAUGE / 2, RAIL_GAUGE / 2):
-        pts = [(x, y0 - r, BASE_Z + 0.03)]
-        pts += [(x, y0 - r * sin(rad(a)), -r + r * cos(rad(a))) for a in range(90, -1, -10)]
-        pts += [(x, y1 + r * sin(rad(a)), -r + r * cos(rad(a))) for a in range(0, 91, 10)]
-        pts += [(x, y1 + r, BASE_Z + 0.03)]
-        tube(bm, pts, RAIL_R, 24)
-    for ye in (y0 - r, y1 + r):
-        tube(bm, [(-RAIL_GAUGE / 2, ye, -0.3), (RAIL_GAUGE / 2, ye, -0.3)], 0.045, 16)
-        for x in (-RAIL_GAUGE / 2, RAIL_GAUGE / 2):
-            box(bm, (x - 0.09, ye - 0.09, BASE_Z), (x + 0.09, ye + 0.09, BASE_Z + 0.04))
-    for ty in (-1.45, -0.55, 0.35, 1.25):
+        tube(bm, [(x, y0, 0), (x, y1, 0)], RAIL_R, 24)                    # coupés franc
+        for ye in (y0 + 0.03, y1 - 0.03):                                  # montant plat sous chaque bout
+            box(bm, (x - 0.065, ye - 0.018, BASE_Z), (x + 0.065, ye + 0.018, -RAIL_R + 0.01))
+    g = RAIL_GAUGE / 2
+    # le tube central, au ras des pavés, qui dépasse devant
+    tube(bm, [(0, y0 + 0.05, SPINE_Z), (0, y1 + 0.32, SPINE_Z)], SPINE_R, 24)
+    # les barres cintrées qui descendent du bout des rails jusqu'au tube central
+    for s in (-1, 1):
+        tube(bm, fillet([(s * g, y1 - 0.02, -0.02), (s * g, y1 + 0.16, -0.06), (s * 0.12, y1 + 0.28, SPINE_Z), (0, y1 + 0.28, SPINE_Z)], 0.12, 8), 0.045, 16)
+    for ty in (-1.5, -0.55, 0.4, 1.3):
         for side in (-1, 1):
             x = side * RAIL_GAUGE / 2
-            box(bm, (x - 0.032, ty - 0.03, BASE_Z), (x + 0.032, ty + 0.03, -RAIL_R + 0.012))      # montant
-            tri = [(x - side * 0.03, BASE_Z + 0.06), (x - side * 0.03, -0.12), (x - side * 0.26, BASE_Z + 0.06)]
-            a = [(px, ty - 0.012, pz) for px, pz in tri]
-            b = [(px, ty + 0.012, pz) for px, pz in tri]
-            prism(bm, a, b)                                                                       # gousset
-        box(bm, (-RAIL_GAUGE / 2 - 0.06, ty - 0.085, BASE_Z), (RAIL_GAUGE / 2 + 0.06, ty + 0.085, BASE_Z + 0.07))  # patin
+            box(bm, (x - 0.06, ty - 0.016, BASE_Z), (x + 0.06, ty + 0.016, -RAIL_R + 0.012))      # montant en plaque
+            # gousset en trapèze, du montant au tube central
+            tri = [(x - side * 0.05, -RAIL_R - 0.01), (x - side * 0.05, BASE_Z + 0.07), (side * 0.06, BASE_Z + 0.07), (side * 0.06, SPINE_Z + SPINE_R * 0.6)]
+            a = [(px, ty - 0.014, pz) for px, pz in tri]
+            b = [(px, ty + 0.014, pz) for px, pz in tri]
+            prism(bm, a[::-1], b[::-1])
+        box(bm, (-RAIL_GAUGE / 2 - 0.08, ty - 0.11, BASE_Z), (RAIL_GAUGE / 2 + 0.08, ty + 0.11, BASE_Z + 0.075))  # pavé à plat
     o = new_object("TrackSection", bm, [mat], smooth=True)
     bevel(o, 0.006, 2, 25)
     sharp(o, 35)
@@ -744,7 +805,9 @@ def smooth(e0, e1, v):
 
 E = 0.0035   # les bords adoucis sur 3,5 mm
 
-COLOURS = {"orange": "#ff7d0c", "light": "#f8a13a", "yellow": "#ffe20a", "pin": "#d8d6f2", "black": "#0c0c0e", "under": "#141416"}
+# orange (247,123,1), jaune citron (225,207,0) : mesurés sur la photo par le juge de la manche 2
+COLOURS = {"orange": "#f77b01", "deep": "#dc5f00", "light": "#f2a24c", "yellow": "#e1cf00", "pin": "#b9b7d8",
+           "black": "#0c0c0e", "under": "#141416", "interior": "#a82806", "track": "#3cc6ee"}
 
 
 def paint_livery():
@@ -770,8 +833,12 @@ def paint_livery():
         y = a + A0["y"]
         z = B_TOP - b
         col = np.broadcast_to(C["orange"], y.shape + (3,)).copy()
-        pz = PIN_Z + (LOWN(NOSE_TIP) + 0.01 - PIN_Z) * t_n(y) ** 1.3
-        col = mix(col, smooth(pz - 0.008 - E, pz - 0.008 + E, z) * (1 - smooth(pz + 0.008 - E, pz + 0.008 + E, z)), "pin")
+        t = t_n(y)
+        # le triangle plus foncé au-dessus du pli du flanc
+        zc = (HOOD_TOP - 0.03) + (LOWN(NOSE_TIP) + 0.016 - (HOOD_TOP - 0.03)) * t
+        col = mix(col, smooth(zc - E, zc + E, z) * smooth(TUB_FRONT + 0.005, TUB_FRONT + 0.006, y), "deep")
+        pz = PIN_Z + (LOWN(NOSE_TIP) + 0.01 - PIN_Z) * t ** 1.3
+        col = mix(col, smooth(pz - 0.004 - E, pz - 0.004 + E, z) * (1 - smooth(pz + 0.004 - E, pz + 0.004 + E, z)), "pin")
         well = 1 - smooth(ARCH["R"] + 0.006 - E, ARCH["R"] + 0.006 + E, np.hypot(y - ARCH["y"], z - ARCH["z"]))
         return mix(col, well * smooth(TUB_FRONT - 0.12, TUB_FRONT - 0.1, y), "black")
 
@@ -781,12 +848,19 @@ def paint_livery():
         t = t_n(y)
         col = np.broadcast_to(C["orange"], y.shape + (3,)).copy()
         # deux bandes jaunes qui s'affinent vers l'avant, autour d'une bande orange clair
-        c_half = 0.1 + 0.07 * t
-        y_out = c_half + 0.3 - 0.235 * t
+        c_half = 0.1 + 0.07 * t ** 0.8
+        y_out = c_half + 0.065 + 0.235 * (1 - t) ** 1.7   # bord extérieur galbé, en virgule
         on = smooth(TUB_FRONT + 0.004 - E, TUB_FRONT + 0.004 + E, y)
         col = mix(col, on * (1 - smooth(y_out - E, y_out + E, x)), "yellow")
         col = mix(col, on * (1 - smooth(c_half - E, c_half + E, x)), "light")
-        return col
+        # le chanfrein, vu d'en haut : plus foncé
+        edge = HWN(1.0) - (0.0 + 0.13 * t)
+        col = mix(col, on * smooth(edge - E, edge + E, x), "deep")
+        # les joints entre panneaux : un trait sombre de 1,5 mm
+        joint = np.zeros_like(x)
+        for b in (c_half, y_out, edge):
+            joint = np.maximum(joint, 1 - smooth(0.0, 0.0015, np.abs(x - b)))
+        return col * (1 - 0.45 * (joint * on)[..., None])
 
     def front(a, b):
         z = B_TOP - b
@@ -822,7 +896,7 @@ def livery_image(path):
 # La mise en scène de la photo : socle noir miroir, mur blanc, lumière douce.
 
 VIEW = {   # œil, visée, focale (mm)
-    "photo": ((2.95, 1.6, 2.1), (0.0, 0.08, 0.5), 30),
+    "photo": ((3.45, 2.3, 2.05), (0.0, 0.2, 0.4), 28),
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
@@ -847,11 +921,14 @@ def stage():
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=14)
     wall = new_object("stage_wall", bm, [material("stage_white", (0.86, 0.86, 0.88), 0.95)])
+    wb = MATS["stage_white"].node_tree.nodes["Principled BSDF"]   # un mur blanc-gris uniforme
+    wb.inputs["Emission Color"].default_value = (0.8, 0.8, 0.82, 1)
+    wb.inputs["Emission Strength"].default_value = 0.55
     wall.rotation_euler = (0, rad(90), 0)
     wall.location = (-3.0, 0, 3)
     OBJECTS.remove(wall)
-    for name, loc, size, energy in (("key", (4.5, 2.0, 2.6), 5.0, 330), ("fill", (3.5, -3.5, 2.2), 6.0, 160),
-                                    ("top", (-0.5, 0.0, 5.5), 6.0, 70), ("wall", (0.5, 0.0, 4.0), 4.0, 320)):
+    for name, loc, size, energy in (("key", (4.5, 2.0, 2.6), 5.0, 290), ("fill", (3.5, -3.5, 2.2), 6.0, 160),
+                                    ("top", (-0.5, 0.0, 5.5), 6.0, 70), ("wall", (-0.8, 0.0, 4.6), 3.0, 60)):
         L = bpy.data.lights.new(name, "AREA")
         L.size = size
         L.energy = energy
@@ -859,6 +936,8 @@ def stage():
         o.location = loc
         aim = Vector((-3.0, 0.0, 2.0)) if name == "wall" else Vector((0, 0, 0.5))
         o.rotation_euler = (aim - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        if name == "wall":
+            L.spread = rad(35)   # n'éclaire que le mur : sinon il brûle le dessus du capot
         scene.collection.objects.link(o)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.clip_start = 0.05
@@ -886,6 +965,10 @@ def shoot(cam, where, names):
         cam.location = eye
         cam.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
+        # une légère profondeur de champ, comme la photo (l'arrière y est flou)
+        cam.data.dof.use_dof = name == "photo"
+        cam.data.dof.focus_distance = (Vector(at) - Vector(eye)).length * 0.92
+        cam.data.dof.aperture_fstop = 2.2
         bpy.context.scene.render.filepath = os.path.join(where, f"{name}.jpg")
         bpy.ops.render.render(write_still=True)
         log("picture", bpy.context.scene.render.filepath)
@@ -917,31 +1000,33 @@ def main():
     tex = None if GREY else livery_image(os.path.abspath(os.path.join(OUT, "wagon_livery.png")))
     clay = (0.6, 0.6, 0.6)
     pla = 0.48   # PLA satiné : ni vernis ni mat, et peu de reflet
-    paint = material("Paint", (1, 1, 1) if tex else clay, pla, image=tex, spec=0.22)
-    shell = material("Shell", lin(COLOURS["orange"]) if tex else clay, pla, spec=0.22)
-    yellow = material("Yellow", lin(COLOURS["yellow"]) if tex else clay, pla, spec=0.22)
+    paint = material("Paint", (1, 1, 1) if tex else clay, pla, image=tex, spec=0.22, layers=True)
+    shell = material("Shell", lin(COLOURS["orange"]) if tex else clay, pla, spec=0.22, layers=True)
+    interior = material("Interior", lin(COLOURS["interior"]) if tex else clay, 0.55, spec=0.2)
+    yellow = material("Yellow", lin(COLOURS["yellow"]) if tex else clay, pla, spec=0.22, layers=True)
     dark = material("Skirt", lin("#0c0c0e"), 0.5)
     mats = {
         "copper": material("Copper", lin("#d0672a"), 0.25, 0.95),
-        "hub": material("Hub", lin("#9a9ea4"), 0.5, 0.0),
+        "hub": material("Hub", lin("#a6a9ae"), 0.55, 0.0),
+        "disc": material("Disc", lin("#6f7277"), 0.6, 0.0),
         "frame": material("Frame", lin("#0d0d0f"), 0.5),
     }
     seat = material("Seat", lin("#111113"), 0.55)
     restr = material("Restraint", lin("#0e0e10"), 0.5)
-    track_mat = material("Track", lin("#12b5e4") if tex else (0.5, 0.6, 0.65), 0.48, spec=0.22)
+    track_mat = material("Track", lin(COLOURS["track"]) if tex else (0.5, 0.6, 0.65), 0.6, spec=0.18, layers=True)   # cyan ciel mat
 
     root = bpy.data.objects.new("Wagon", None)
     bpy.context.scene.collection.objects.link(root)
     OBJECTS.append(root)
 
     nose = build_nose([paint])
-    tub = build_tub(paint, shell, yellow, dark)
+    tub = build_tub(paint, shell, yellow, dark, interior)
     for o in [nose] + tub:
         o.parent = root
     surf = Surface([nose] + tub[:2])
     loc, _ = surf.hit((0.0, 1.2, 3.0), (0, 0, -1))
     log("nose top at y=1.2:", f"{loc.z:.3f} m" if loc else "missed")
-    for o in build_seats(shell, seat, restr) + [build_coupler(mats["frame"])]:
+    for o in build_seats(shell, seat, restr, interior) + [build_coupler(mats["frame"])]:
         o.parent = root
     for tag, y in (("F", BOGIE_F), ("R", BOGIE_R)):
         for side in (-1, 1):
