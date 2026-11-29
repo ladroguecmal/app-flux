@@ -5,8 +5,12 @@ de référence. Tu n'as pas fabriqué ce modèle et tu ne dois rien à son auteu
 Travaille **uniquement** à partir des fichiers nommés ici : ne lis pas le code
 source, les notes ni l'historique du dépôt.
 
-**La question.** Le modèle doit reproduire, le plus fidèlement possible, le
-wagon de tête de montagnes russes de la photo de référence (orange, nez à
+**La question (depuis la manche 11).** La cible est le **vrai** wagon de tête
+du Carolina Cyclone, montré par les photos de `out/real/` ; la maquette n'est
+plus la référence. Les vues `real_nose.jpg` et `real_side.jpg` sont cadrées
+comme `lead_car_nose.jpg` et `lead_car_seats.jpg` ; `beside_nose.jpg` et
+`beside_side.jpg` les posent côte à côte. (Avant la manche 11 : le modèle
+devait reproduire le wagon de la photo de référence (orange, nez à
 bandes, sièges noirs, roues cuivrées) et son tronçon de rail cyan, posés sur
 un socle noir brillant devant un mur blanc. Quelqu'un qui pose les rendus à
 côté de la photo prendrait-il le modèle pour **le même objet** ?

@@ -96,12 +96,12 @@ SKIRT_Z = 0.40             # bas du châssis noir
 FLOOR_Z = 0.545            # haut du châssis, bas de la barre jaune, plancher
 YELLOW_TOP = 0.72          # la barre jaune (en retrait) : FLOOR_Z → YELLOW_TOP ; liseré bas
 PIN_Z = 0.91               # le bandeau orange en saillie : YELLOW_TOP → PIN_Z ; liseré haut
-WALL_TOP = 1.30
-MID_TOP = 1.27             # la paroi entre les deux rangées
-NOTCH_F = 0.94             # fond de l'échancrure avant (rangée 1), juste au-dessus du liseré
-NOTCH_R = 1.08             # fond de l'échancrure arrière (rangée 2)
+WALL_TOP = 1.14             # vrai train : parois basses, les coques de siège dépassent largement
+MID_TOP = 1.12             # la paroi entre les deux rangées
+NOTCH_F = 0.97             # fond de l'échancrure avant (rangée 1), juste au-dessus du liseré
+NOTCH_R = 1.0              # fond de l'échancrure arrière (rangée 2)
 PROUD = 0.012              # saillie du bandeau ; la barre jaune est en retrait de 8 mm
-HOOD_TOP = 1.13            # le dessus du capot contre la cuve
+HOOD_TOP = 1.24            # le dessus du capot contre la cuve
 WALL_T = 0.07
 ROWS = (-0.40, -1.15)      # le dossier de chaque rangée (y)
 SEAT_X = (-0.33, 0.33)
@@ -450,6 +450,17 @@ def build_nose(mats):
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
     o = new_object("Nose", bm, mats)
     bevel(o, 0.0025, 1, 25)     # l'arête d'une pièce imprimée : vive, à peine cassée
+    # vrai train : l'arrière du capot s'ouvre en un capotage sombre au-dessus des jambes du premier rang
+    bm = bmesh.new()
+    opening = [(x, z) for x, z in nose_section(TUB_FRONT) if z > WALL_TOP - 0.2]
+    opening = [(x * 0.86, z - 0.035) for x, z in opening if x > 0.02 and z > WALL_TOP - 0.06]
+    half = sorted(opening)
+    if len(half) >= 2:
+        outline = [(-x, z) for x, z in half[::-1]] + [(x, z) for x, z in half] + [(half[-1][0], WALL_TOP - 0.04), (-half[-1][0], WALL_TOP - 0.04)]
+        outline = [p for p in outline]
+        plate_y(bm, [(x, max(z, WALL_TOP - 0.04)) for x, z in outline], TUB_FRONT - 0.004, TUB_FRONT + 0.25)
+        cowl = new_object("Cowl", bm, [material("CowlDark", lin("#141416"), 0.7)])
+        del cowl
     sharp(o, 9)                 # ombrage plat par facette
     return o
 
@@ -502,14 +513,14 @@ def build_tub(paint, shell, yellow, dark, interior):
     for s in (-1, 1):
         for z in (YELLOW_TOP, PIN_Z):
             box(bm, (min(s * (HALF_W - 0.01), s * (HALF_W + PROUD + 0.002)), REAR_Y, z - 0.004), (max(s * (HALF_W - 0.01), s * (HALF_W + PROUD + 0.002)), TUB_FRONT, z + 0.004))
-    pins = new_object("Pinstripes", bm, [material("Pin", lin(COLOURS["pin"]), 0.4, spec=0.3)])
+    pins = new_object("Pinstripes", bm, [material("Pin", lin(COLOURS["pin"]), 0.25, 0.8)])   # liserés argentés
     bm = bmesh.new()
     r = 0.15
     yb = [(REAR_Y + 0.005, FLOOR_Z), (0.27, FLOOR_Z)]
     yb += [(0.27 - r + r * cos(rad(a)), YELLOW_TOP - r + r * sin(rad(a))) for a in range(0, 91, 10)]
     yb += [(REAR_Y + 0.005, YELLOW_TOP)]
     for s in (-1, 1):
-        plate_x(bm, yb, s * (HALF_W - WALL_T), s * (HALF_W - 0.008))
+        plate_x(bm, yb, s * (HALF_W - WALL_T), s * (HALF_W + PROUD))   # affleurant : une seule coque
     ybar = new_object("YellowBar", bm, [yellow])
     bevel(ybar, 0.01, 2, 25)
     bm = bmesh.new()
@@ -586,9 +597,11 @@ def build_seats(shell, seat, restraint, interior):
             # Vrai wagon (photos du Carolina Cyclone) : une coque orange, et devant elle le gros
             # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
             # mesuré sur la planche côte à côte : les sièges dépassent de la paroi d'environ 0,4 × la paroi
-            plate_y(bm_o, rounded(-0.165, 0.165, 0.62, 1.55, 0.04, 4), -0.045, 0.0, m=m)          # coque (vue de dos)
-            plate_y(bm_o, rounded(-0.12, 0.12, 1.45, 1.52, 0.02, 2, 0.002), 0.01, 0.11, m=m)    # petite coiffe
-            plate_y(bm_b, rounded(-0.17, 0.17, 0.62, 1.47, 0.09, 6, 0.03), 0.0, 0.12, m=m)    # rembourrage noir, haut arrondi
+            # vrai train : une coque orange haute, à oreilles d'appui-tête, visible de face autour du harnais
+            plate_y(bm_o, rounded(-0.215, 0.215, 0.62, 1.58, 0.06, 5), -0.05, 0.02, m=m)          # coque
+            for s in (-1, 1):
+                plate_y(bm_o, rounded(s * 0.195 - 0.035, s * 0.195 + 0.035, 1.12, 1.58, 0.03, 3), 0.02, 0.14, m=m)  # oreilles
+            plate_y(bm_b, rounded(-0.145, 0.145, 0.66, 1.42, 0.07, 5, 0.03), 0.02, 0.15, m=m)  # harnais d'épaule noir rembourré
             for s in (-1, 1):
                 plate_y(bm_b, rounded(s * 0.17 - 0.025, s * 0.17 + 0.025, 0.66, 1.0, 0.02, 3), 0.05, 0.17, m=m)
             box(bm_b, (sx - 0.17, yb + 0.1, 0.63), (sx + 0.17, yb + 0.5, 0.71))                   # assise
@@ -816,8 +829,8 @@ def smooth(e0, e1, v):
 E = 0.0035   # les bords adoucis sur 3,5 mm
 
 # orange (247,123,1), jaune citron (225,207,0) : mesurés sur la photo par le juge de la manche 2
-COLOURS = {"orange": "#f77b01", "deep": "#dc5f00", "light": "#f7962a", "yellow": "#f2db00", "pin": "#b9b7d8",
-           "black": "#0c0c0e", "under": "#141416", "interior": "#a82806", "track": "#3cc6ee"}
+COLOURS = {"orange": "#f77b01", "deep": "#dc5f00", "light": "#f7962a", "yellow": "#f4a500", "pin": "#c9ccd1",
+           "black": "#0c0c0e", "under": "#141416", "interior": "#b8360a", "track": "#2aa79c"}   # rail vert d'eau du vrai Carolina Cyclone
 
 
 def paint_livery():
@@ -905,6 +918,8 @@ def livery_image(path):
 
 VIEW = {   # œil, visée, focale (mm)
     "photo": ((2.6, 1.85, 2.0), (-0.2, -0.25, 0.42), 25),
+    "real_nose": ((1.7, 0.1, 2.7), (0.0, 1.05, 0.75), 24),      # comme lead_car_nose.jpg : le nez vu d'en haut
+    "real_side": ((-3.3, -0.2, 1.9), (0.0, -0.1, 0.85), 30),    # comme lead_car_seats.jpg : le flanc vu du quai
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
@@ -923,7 +938,7 @@ def stage():
     scene.world = world
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=40)
-    floor = new_object("stage_floor", bm, [material("stage_black", (0.003, 0.0035, 0.006), 0.09)])
+    floor = new_object("stage_floor", bm, [material("stage_black", (0.22, 0.22, 0.21), 0.85)])
     floor.location.z = BASE_Z
     OBJECTS.remove(floor)
     bm = bmesh.new()
@@ -971,6 +986,9 @@ def shoot(cam, where, names):
     os.makedirs(where, exist_ok=True)
     for name in names:
         eye, at, lens = VIEW[name]
+        for o in bpy.data.objects:
+            if o.name == "stage_wall":
+                o.hide_render = name.startswith("real_")
         cam.location = eye
         cam.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
@@ -1015,8 +1033,8 @@ def main():
     yellow = material("Yellow", lin(COLOURS["yellow"]) if tex else clay, pla, spec=0.22, layers=True)
     dark = material("Skirt", lin("#0c0c0e"), 0.5)
     mats = {
-        "copper": material("Copper", lin("#e07a3c"), 0.16, 1.0),
-        "hub": material("Hub", lin("#8e9196"), 0.55, 0.0),
+        "copper": material("Copper", lin("#9a9ea3"), 0.45, 0.0),   # roues grises en polyuréthane (vrai train)
+        "hub": material("Hub", lin("#b4b7bb"), 0.35, 0.6),
         "disc": material("Disc", lin("#7b7e83"), 0.6, 0.0),
         "frame": material("Frame", lin("#0d0d0f"), 0.5),
     }
@@ -1029,6 +1047,8 @@ def main():
     OBJECTS.append(root)
 
     nose = build_nose([paint])
+    if bpy.data.objects.get("Cowl"):
+        bpy.data.objects["Cowl"].parent = root
     tub = build_tub(paint, shell, yellow, dark, interior)
     for o in [nose] + tub:
         o.parent = root
