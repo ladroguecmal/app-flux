@@ -106,3 +106,15 @@ peut-il atteindre la barre tel qu'il est fait : non — sièges en coques basses
 **Manche 12 :** toutes ces corrections (capot haut à capotage ouvert, harnais en
 fer à cheval, capot jaune à bande diagonale, roues à bandage noir et moyeu
 argent, bogie arrière sous la caisse, gel-coat verni).
+
+## Manche 13 — fusion des quatre agents d'aide (méthode du kit)
+
+```
+distingué de la référence : oui
+d'abord : le flanc du nez est percé d'une grande fente noire triangulaire entre le capot et la caisse ; sur le vrai wagon ce flanc est plein, orange, coupé par un liseré argent (beside_nose.jpg ; viewer.png ; side.jpg).
+mieux qu'avant : oui (bandes et emblème du capot, plus de barre noire, coques et harnais plus fidèles, carénage « NOT A STEP » et numéros de place apparus).
+peut-il atteindre la barre tel qu'il est fait : non, pas sans retouches — boucher le flanc du nez, coque continue sans marche, face avant à arête franche, bas de caisse affleurant qui cache le bogie ; jupe jaune entre deux liserés argent sur toute la longueur, emblème fidèle ; beside_track cadré comme la photo.
+```
+
+**Manche 14 :** flanc du nez plein, jupe jaune jusqu'en bas et prolongée sous le
+liseré du nez, face avant plus large, filet du capot retiré.

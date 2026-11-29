@@ -359,7 +359,7 @@ def fillet(pts, r, n=6):
 # vers le bas, avec une épaisseur visible ».
 TOPN = curve([(0.30, HOOD_TOP), (0.5, HOOD_TOP - 0.02), (1.0, 1.17), (1.5, 0.95), (1.85, 0.77)], 0.3)   # haut à l'arrière, pointe abaissée
 LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.65), (1.85, 0.71)], 0.25)   # face avant de 10 cm : ni lame ni bloc
-HWN = curve([(0.30, HALF_W), (1.3, HALF_W), (1.85, HALF_W * 0.5)], 0.35)   # dans le prolongement des flancs, puis un coin pointu (photo du nez)
+HWN = curve([(0.30, HALF_W), (1.4, HALF_W), (1.85, HALF_W * 0.78)], 0.3)   # dans le prolongement des flancs, puis un coin pointu (photo du nez)
 CHAMF_KEYS = [(0.30, 0.0), (0.55, 0.02), (1.85, 0.20)]   # le chanfrein s'élargit : la pointe est un coin, pas une planche
 CHAMF = curve(CHAMF_KEYS, 0.15)
 CROWN = 0.025              # le dessus : deux pans qui se rejoignent sur une crête centrale
@@ -544,8 +544,7 @@ def build_nose(mats):
     # vrai train : le capotage est creux, grand ouvert vers le cockpit ; ses parois sont sombres
     dark = material("CowlDark", lin("#141416"), 0.7)
     carve(o, build_cowl_cutter(dark))
-    for side in (-1, 1):
-        carve(o, build_side_cutter(dark, side))
+    # (manche 13 : plus d'entaille sur le flanc du nez ; sur le vrai wagon il est plein)
     bevel(o, 0.0025, 1, 25)     # l'arête d'une pièce imprimée : vive, à peine cassée (le bord du capotage aussi)
     sharp(o, 9)                 # ombrage plat par facette
     em = build_emblem(o)
@@ -612,13 +611,13 @@ def build_tub(paint, shell, yellow, dark, interior):
     pins = new_object("Pinstripes", bm, [material("Pin", lin(COLOURS["pin"]), 0.25, 0.8)])   # liserés argentés
     bm = bmesh.new()
     r = 0.15
-    yb = [(REAR_Y + 0.005, FLOOR_Z), (0.27, FLOOR_Z)]
+    yb = [(REAR_Y + 0.005, SKIRT_Z), (0.27, SKIRT_Z)]   # la jupe jaune descend jusqu'au bas de caisse
     yb += [(0.27 - r + r * cos(rad(a)), YELLOW_TOP - r + r * sin(rad(a))) for a in range(0, 91, 10)]
     yb += [(REAR_Y + 0.005, YELLOW_TOP)]
     for s in (-1, 1):
         plate_x(bm, yb, s * (HALF_W - WALL_T), s * (HALF_W + PROUD))   # affleurant : une seule coque
     ybar = new_object("YellowBar", bm, [yellow])
-    bevel(ybar, 0.01, 2, 25)
+    bevel(ybar, 0.003, 1, 25)
     bm = bmesh.new()
     box(bm, (-HALF_W + 0.025, REAR_Y + 0.01, SKIRT_Z), (HALF_W - 0.025, TUB_FRONT - 0.005, FLOOR_Z))   # bande noire bien visible
     skirt = new_object("Skirt", bm, [dark])
@@ -1122,6 +1121,8 @@ def paint_livery():
         # le triangle plus foncé au-dessus du pli du flanc
         zc = (HOOD_TOP - 0.03) + (LOWN(NOSE_TIP) + 0.016 - (HOOD_TOP - 0.03)) * t
         pz = PIN_Z + (LOWN(NOSE_TIP) + 0.01 - PIN_Z) * t ** 1.3
+        # sous le liseré du nez, la jupe jaune continue celle de la caisse (vrai wagon)
+        col = mix(col, (1 - smooth(pz - 0.006 - E, pz - 0.006 + E, z)) * smooth(TUB_FRONT - 0.01, TUB_FRONT, y), "yellow")
         col = mix(col, smooth(pz - 0.004 - E, pz - 0.004 + E, z) * (1 - smooth(pz + 0.004 - E, pz + 0.004 + E, z)), "pin")
         well = 1 - smooth(ARCH["R"] + 0.006 - E, ARCH["R"] + 0.006 + E, np.hypot(y - ARCH["y"], z - ARCH["z"]))
         return mix(col, well * smooth(TUB_FRONT - 0.12, TUB_FRONT - 0.1, y), "black")
@@ -1144,7 +1145,6 @@ def paint_livery():
         col = mix(col, on * (1 - smooth(0.13 - E, 0.13 + E, diag)), "orange")
         # un filet orange parallèle, côté gauche, de l'arrière du capot jusqu'à l'emblème
         fil = np.abs(xs_ - (0.60 - 0.45 - k * (y - TUB_FRONT))) / np.hypot(1.0, k)
-        col = mix(col, on * (1 - smooth(0.018 - E, 0.018 + E, fil)) * (1 - smooth(1.06 - E, 1.06 + E, y)), "orange")
         return col
 
     def front(a, b):
