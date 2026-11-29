@@ -1,0 +1,38 @@
+# Les verdicts des juges, mot pour mot
+
+Chaque manche : un agent qui n'a pas construit le wagon reçoit `judge/brief.md`,
+la photo de référence et les rendus de la manche, et rien d'autre.
+
+## Manche 1 — nez en coque lissée (cage sous subdivision), livrée en éventail
+
+```
+distingué de la référence : oui
+d'abord : Le capot/nez ne ressemble pas à celui de la photo (photo.jpg, top.jpg) : sur la référence c'est un bloc à facettes nettes (dessus plat, arêtes vives, pli diagonal sur le flanc) avec 5–6 bandes franches orange / jaune citron / orange clair qui courent presque parallèlement à l'axe sur toute la longueur ; le rendu montre une coque lisse bombée en « savonnette » avec des traînées jaunes floues qui rayonnent en éventail depuis l'avant, et un gros reflet spéculaire blanc qui mange un tiers du dessus.
+aussi : Rail : la référence est une échelle basse posée au ras du socle sur des patins cyan plats rectangulaires avec goussets triangulaires, le tube avant se recourbant en « C » au bout du nez ; le rendu perche le rail sur quatre poteaux carrés à semelles carrées et coupe les tubes net aux deux bouts (photo.jpg, side.jpg, front34.jpg).
+aussi : Sièges inversés et retenues manquantes : la référence a des dossiers NOIRS coiffés d'un simple chapeau orange (~20 % du haut) et de grands cadres de retenue noirs qui montent jusqu'à la hauteur des appuie-tête ; le rendu a des coques de dossier orange avec un petit coussin noir et seulement des arceaux fins bas à hauteur de genoux (photo.jpg, seats.jpg).
+aussi : Découpes latérales : la référence montre un profil en escalier (haute paroi arrière, encoche rectangulaire à angles vifs pour le rang arrière, puis un U profond descendant presque jusqu'au filet pour le rang avant) ; le rendu a deux demi-cercles arrondis presque identiques (photo.jpg, side.jpg).
+aussi : Cadrage/échelle : sur la référence le wagon et le rail remplissent ~80 % de la largeur, vus d'assez bas (~30°) ; le rendu montre un wagon qui n'occupe que ~55 % de la largeur, vu de plus haut (~45°), avec beaucoup de socle vide et un coin de mur gris visible à gauche (photo.jpg).
+aussi : Profil du nez trop effilé : il finit en pointe fine de « fusée » ; sur la référence le bord avant est large (≈ largeur de caisse) et retombe en léger bec (side.jpg, front34.jpg).
+aussi : Caisse trop basse/longue : sur la référence le flanc est plus haut par rapport à la longueur (aspect « boîte » imprimée en 3D) ; le rendu paraît surbaissé, rapport hauteur/longueur ≈ 0,30 contre ≈ 0,40 (side.jpg, photo.jpg).
+aussi : Le rail est trop long par rapport au wagon (≈ 1,3–1,5× contre ≈ 1,1× sur la référence où le nez arrive presque au bout du rail) (side.jpg, photo.jpg).
+aussi : Bogie arrière : sur la référence il dépasse nettement derrière la caisse (roues cuivrées visibles en porte-à-faux, avec un attelage noir) ; sur le rendu il est rentré sous la caisse (photo.jpg, rear34.jpg).
+aussi : Roues : le rendu les borde d'un épais pneu noir ; la référence ne montre qu'un fin anneau cuivre brillant autour d'un moyeu gris en croix, et les roues paraissent plus grandes par rapport à la caisse (wheel.jpg, photo.jpg).
+aussi : Matériaux « jouet CG » : vernis brillant uniforme, dégradés d'ombre, aucune arête vive ni jointure ; la référence est en PLA mat-satiné, avec des jointures visibles entre les pièces et des arêtes franches (photo.jpg, seats.jpg).
+aussi : Socle : la référence est un noir profond quasi miroir avec le reflet net du wagon ; le rendu est gris anthracite avec un reflet plus terne, et la ligne mur/socle est trop haute (photo.jpg).
+ne trahit pas : la palette générale (orange vif, jaune citron, cyan, noir) est juste.
+ne trahit pas : configuration 4 places (2 rangs de 2) et rapport capot/compartiment (~45 % / 55 % de la longueur) cohérents.
+ne trahit pas : bande jaune basse du flanc arrière avec bout arrondi vers l'avant, sur bandeau noir et sous un fin filet clair : bien placée.
+ne trahit pas : passage de roue avant avec bogie double sous la jonction capot/caisse.
+ne trahit pas : roues jumelées à jante cuivre et moyeu gris, galets anti-soulèvement sous le rail.
+ne trahit pas : orientation générale (nez vers la droite et le bas, rail en diagonale, mur blanc derrière, socle sombre réfléchissant).
+mieux qu'avant : sans objet.
+peut-il atteindre la barre tel qu'il est fait : non. Forme : refaire le capot en volumes plats à arêtes vives avec nez large et pli latéral ; découpes en escalier ; rehausser la caisse ; dossiers noirs à chapeau orange et hautes retenues noires ; bogie arrière en porte-à-faux ; rail en échelle basse sur patins plats avec retour en « C », raccourci à ~1,1× le wagon ; pneu affiné. Livrée : bandes nettes quasi parallèles sur le capot (orange / orange clair / jaune), sans dégradé, filet lavande-blanc jusqu'au nez. Mise en scène : caméra plus basse et plus proche (~80 % du cadre), plastique satiné, lumière douce sans gros reflet, socle noir miroir, mur blanc uniforme.
+certitude : la référence ne montre ni l'arrière, ni le dessus en plan, ni le flanc opposé, ni le dessous ; teinte exacte du filet et de l'orange incertaines (balance des blancs, JPEG).
+```
+
+**Ce qui a changé ensuite (manche 2) :** la manière. Plus de subdivision : le
+nez est fait de facettes (flanc droit, chanfrein qui s'élargit vers l'avant,
+dessus bombé), chaque couleur est une pièce (barre jaune, jupe, chapeaux de
+siège), les parois sont en escalier à angles vifs, les sièges et harnais
+refaits, le rail refait en échelle basse, le bogie arrière sorti, la lumière
+et le PLA revus.
