@@ -12,7 +12,14 @@ un socle noir brillant devant un mur blanc. Quelqu'un qui pose les rendus à
 côté de la photo prendrait-il le modèle pour **le même objet** ?
 
 **Les fichiers.**
-- La référence : `out/reference.jpg`.
+- La référence : `out/reference.jpg` (une maquette imprimée en 3D du wagon de
+  tête du Carolina Cyclone, à Carowinds).
+- S'il existe, `out/real/` : des photos du **vrai** train du Carolina Cyclone
+  (`lead_car_nose.jpg`, `lead_car_seats.jpg`, `train_on_track.jpg`) et d'un
+  wagon Arrow de la même famille (`other_arrow_car.jpg`). Elles disent ce que
+  la maquette simplifie : coques de siège orange et harnais d'épaule noirs,
+  face avant du nez, liserés, bogies. La vue `photo.jpg` se compare d'abord à
+  la maquette ; pour le reste, le vrai wagon fait foi.
 - Les rendus de cette manche, dans `out/roundN/` (N donné dans la demande) :
   `photo.jpg` (même point de vue que la référence : c'est la vue qui compte le
   plus), `side.jpg`, `front34.jpg`, `rear34.jpg`, `top.jpg`, `seats.jpg`,

@@ -356,7 +356,7 @@ def fillet(pts, r, n=6):
 # un léger bombé transversal ; le bord avant large, une lèvre étroite rabattue
 # vers le bas, avec une épaisseur visible ».
 TOPN = curve([(0.30, HOOD_TOP), (1.85, 0.80)], 0.05)
-LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.56), (1.40, 0.665), (1.85, 0.735)], 0.25)
+LOWN = curve([(0.30, SKIRT_Z), (0.95, 0.55), (1.40, 0.62), (1.85, 0.655)], 0.25)   # une vraie face avant, pas une lame
 HWN = curve([(0.30, HALF_W + PROUD), (1.40, HALF_W + PROUD + 0.006), (1.85, HALF_W + PROUD + 0.014)], 0.3)
 CHAMF = curve([(0.30, 0.0), (0.55, 0.02), (1.85, 0.13)], 0.15)
 CROWN = 0.05               # le dessus : deux pans qui se rejoignent sur une crête centrale
@@ -581,13 +581,17 @@ def build_seats(shell, seat, restraint, interior):
     for yb in ROWS:
         for sx in SEAT_X:
             m = seat_frame(sx, yb)
-            plate_y(bm_b, rounded(-0.215, 0.215, 0.62, 1.58, 0.02, 3), 0.0, 0.11, m=m)          # dossier
+            # Vrai wagon (photos du Carolina Cyclone) : une coque orange, et devant elle le gros
+            # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
+            plate_y(bm_o, rounded(-0.235, 0.235, 0.62, 1.68, 0.05, 4), -0.045, 0.0, m=m)          # coque
             plate_y(bm_o, rounded(-0.215, 0.215, 1.58, 1.68, 0.012, 2, 0.002), 0.0, 0.11, m=m)   # calotte
+            for s in (-1, 1):                                                                       # oreilles de la coque
+                plate_y(bm_o, rounded(s * 0.215 - 0.02, s * 0.215 + 0.02, 1.28, 1.68, 0.015, 2), 0.0, 0.11, m=m)
+            plate_y(bm_b, rounded(-0.195, 0.195, 0.62, 1.58, 0.03, 3), 0.0, 0.12, m=m)          # rembourrage noir
             for s in (-1, 1):
                 plate_y(bm_b, rounded(s * 0.215 - 0.03, s * 0.215 + 0.03, 0.66, 1.02, 0.02, 3), 0.05, 0.19, m=m)
             box(bm_b, (sx - 0.215, yb + 0.1, 0.63), (sx + 0.215, yb + 0.52, 0.72))                 # assise
             box(bm_i, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
-            # harnais : deux bras plats en L qui descendent du haut du dossier
             # harnais : un arceau en U renversé, détaché du dossier (un vide entre les deux) :
             # deux montants plats qui partent du haut du dossier, avancent, puis descendent
             arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.06, 1.6), (0, 0.24, 1.58), (0, 0.27, 1.2), (0, 0.33, 0.84)], 0.07)], 0.07)

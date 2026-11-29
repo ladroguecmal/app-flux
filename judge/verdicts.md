@@ -36,3 +36,28 @@ dessus bombé), chaque couleur est une pièce (barre jaune, jupe, chapeaux de
 siège), les parois sont en escalier à angles vifs, les sièges et harnais
 refaits, le rail refait en échelle basse, le bogie arrière sorti, la lumière
 et le PLA revus.
+
+## Manche 2 — nez à facettes, pièces de couleurs séparées
+
+```
+distingué de la référence : oui
+d'abord : sur la vue de référence, la livrée du nez ne ressemble pas à l'original : les bandes du capot sont parallèles, de largeur constante et délavées (le jaune presque blanc, se fondant dans l'orange par dégradé), alors que la référence montre quatre panneaux nets — jaune citron, orange pâle, jaune, orange — en coins larges à l'arrière, effilés vers l'avant, convergeant vers le centre du bord avant et séparés par des joints visibles (out/round2/photo.jpg).
+mieux qu'avant : oui (sièges noirs à calotte orange, créneaux trapézoïdaux, roues sous carter noir, matière mate, nez à facettes, cadrage plus proche) ; recul : le rail fermé en boucle.
+peut-il atteindre la barre tel qu'il est fait : oui — forme : flanc en trois étages (bandeau orange en saillie sous le liseré, bande jaune en retrait, châssis noir plus en retrait), capot réglé presque droit avec lèvre avant épaisse, arête diagonale et triangle foncé du flanc, jupe évasée, retenues plus épaisses et poignées, calottes plus fines, roues à flasque gris et 4 rayons droits, rail à bouts coupés franc ; livrée : bandes en panneaux unis à joints visibles, orange (247,123,1), jaune citron (225,207,0), intérieur rouge-orangé, liseré lavande double, cyan ciel mat ; rendu : caméra plus basse, pas de surexposition du capot, légère profondeur de champ.
+la manière : bonne, à garder pour tout le wagon — chaque zone de couleur une pièce distincte, retraits et saillies réels, biseaux minimes, ombrage plat par facette, pas de lissage par subdivision ; seuls volumes ronds légitimes : tubes du rail, roues, bout arrondi de la bande jaune.
+```
+
+## Manche 3 — flanc en trois étages, couleurs mesurées
+
+```
+distingué de la référence : oui
+d'abord : les bogies trahissent le modèle : de gros caissons noirs arrondis en gélule qui couvrent le tiers supérieur de roues pleines et plates, alors que la référence a une fine sangle noire logée dans l'arche, roues entièrement visibles (out/round3/photo.jpg, wheel.jpg).
+mieux qu'avant : oui, modestement (deux filets lavande, bande orange sombre du capot, calottes fines, rail en coude ouvert, jantes) ; reculs : cadrage trop serré, fond scindé gris/blanc.
+peut-il atteindre la barre tel qu'il est fait : oui — sangle mince, jantes à rayons larges évidés avec moyeu et boulon, rail abaissé d'un tiers aux tubes plus épais avec blocs-traverses à plat et prolongé au-delà du nez, capot bombé à crête centrale et bord avant non relevé, harnais en arceaux en U détachés avec poignées des deux côtés, dossiers plus hauts ; bords de bandes galbés ; cadrage entier, mur uniforme, stries d'impression.
+```
+
+**Manche 4 :** toutes ces corrections, d'après des recadrages de la référence.
+**Manche 5 :** l'utilisateur a précisé qu'il s'agit du wagon de tête du
+**Carolina Cyclone** et fourni des photos du vrai train (`out/real/`, non
+versionnées) : coques de siège orange avec le rembourrage noir des harnais
+d'épaule devant, nez à vraie face avant.
