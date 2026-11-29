@@ -4,3 +4,4 @@ out
 shots
 .DS_Store
 __pycache__
+.claude/worktrees/
