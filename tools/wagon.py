@@ -558,14 +558,21 @@ def build_nose(mats):
 # La cuve : des parois tirées de leur contour (y, z), échancrées en escalier
 # (encoche à pans coupés pour la rangée 2, U profond pour la rangée 1).
 
+SILL = 0.985     # fond des découpes : 7 cm au-dessus du liseré haut (juge 11 : « plus basses »)
+POST = 1.075     # haut du montant entre les rangées et de l'arrière : une marche basse
+WALL_TT = 0.038  # paroi mince (juge 11 : « plus fines ») ; le bandeau garde WALL_T
+
+
 def wall_outline():
+    """Le profil des parois : deux longues découpes basses à rampes douces,
+    un montant bas entre les rangées, le capot qui remonte à l'avant."""
     return [
         (REAR_Y, FLOOR_Z), (TUB_FRONT, FLOOR_Z), (TUB_FRONT, HOOD_TOP - 0.03), (0.245, HOOD_TOP - 0.03),
-        (0.20, NOTCH_F), (0.02, NOTCH_F),          # échancrure avant : fond plat, pan avant court
-        (-0.22, MID_TOP), (-0.47, MID_TOP),       # pan arrière long, puis la paroi entre les rangées
-        (-0.54, NOTCH_R), (-0.83, NOTCH_R),       # échancrure arrière à pans coupés
-        (-0.90, WALL_TOP), (REAR_Y + 0.03, WALL_TOP),
-        (REAR_Y, WALL_TOP - 0.03),                # coin arrière presque vif
+        (0.13, SILL + 0.03), (0.10, SILL),          # rangée 1 : l'arête du capotage plonge vers la découpe
+        (-0.30, SILL), (-0.41, POST),               # rampe arrière en biais
+        (-0.50, POST), (-0.60, SILL),               # montant bas entre les rangées
+        (-1.02, SILL), (-1.12, POST),               # rangée 2
+        (REAR_Y + 0.03, POST), (REAR_Y, POST - 0.03),
     ]
 
 
@@ -573,24 +580,24 @@ def build_tub(paint, shell, yellow, dark, interior):
     bm = bmesh.new()
     outline = wall_outline()
     for s in (-1, 1):
-        plate_x(bm, [(y, max(z, PIN_Z)) for y, z in outline], s * (HALF_W - WALL_T), s * HALF_W)
+        plate_x(bm, [(y, max(z, PIN_Z)) for y, z in outline], s * (HALF_W - WALL_TT), s * HALF_W)
     o = new_object("TubWalls", bm, [paint, interior])
     bm = bmesh.new()
     bm.from_mesh(o.data)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method="BEAUTY", ngon_method="EAR_CLIP")
     bm.to_mesh(o.data)
     bm.free()
-    bevel(o, 0.0025, 1, 25)
+    bevel(o, 0.006, 2, 25)   # arêtes du haut de paroi adoucies : un bord de coque, pas une marche
     # paroi arrière, au profil du coin chanfreiné
     bm = bmesh.new()
-    t = WALL_T
-    rear_outline = [(REAR_Y, FLOOR_Z), (REAR_Y + t, FLOOR_Z), (REAR_Y + t, WALL_TOP), (REAR_Y + 0.03, WALL_TOP), (REAR_Y, WALL_TOP - 0.03)]
+    t = WALL_TT
+    rear_outline = [(REAR_Y, FLOOR_Z), (REAR_Y + t, FLOOR_Z), (REAR_Y + t, POST), (REAR_Y + 0.03, POST), (REAR_Y, POST - 0.03)]
     # entre les deux flancs, pas par-dessus : sinon deux faces se superposent au coin
-    a = [(-HALF_W + WALL_T - 0.002, y, z) for y, z in rear_outline]
-    b = [(HALF_W - WALL_T + 0.002, y, z) for y, z in rear_outline]
+    a = [(-HALF_W + WALL_TT - 0.002, y, z) for y, z in rear_outline]
+    b = [(HALF_W - WALL_TT + 0.002, y, z) for y, z in rear_outline]
     prism(bm, a, b)
     rear = new_object("TubRear", bm, [paint, interior])
-    bevel(rear, 0.0025, 1, 25)
+    bevel(rear, 0.006, 2, 25)
     # Le flanc en trois étages réels : bandeau orange en saillie entre deux
     # liserés, barre jaune en retrait (bout avant arrondi), châssis noir plus en retrait.
     bm = bmesh.new()
@@ -676,42 +683,64 @@ def thick_path(path, w):
 
 
 def build_seats(shell, seat, restraint, interior):
+    """Vrai wagon (lead_car_seats.jpg, juge 11) : une coque orange basse à
+    appui-tête, et devant elle le harnais d'épaule noir rembourré : un fer à
+    cheval qui enveloppe l'appui-tête, deux bras qui descendent sur la
+    poitrine, une barre ventrale. Tout vient de contours propres extrudés,
+    puis chanfreinés."""
     bm_i = bmesh.new()
     bm_o = bmesh.new()
     bm_b = bmesh.new()
     bm_r = bmesh.new()
+
+    def side_plate(bm, outline, x0, x1, m):
+        """Un contour (y, z) extrudé entre deux x, dans le repère du dossier."""
+        prism(bm, [m @ Vector((x0, y, z)) for y, z in outline], [m @ Vector((x1, y, z)) for y, z in outline])
+
+    # la coque, vue de face : large aux épaules, appui-tête plus étroit qui dépasse en haut
+    back = rounded(-0.215, 0.215, 0.62, 1.24, 0.07, 4)
+    head = rounded(-0.115, 0.115, 1.12, 1.60, 0.06, 4)
+    # la joue de la coque, vue de profil : haute au dos, elle descend vers l'avant de l'assise
+    cheek = [(-0.05, 0.62), (0.44, 0.62), (0.46, 0.66), (0.44, 0.78), (0.22, 0.86), (0.06, 1.12), (-0.05, 1.20)]
+    # le fer à cheval, vu de face : un U renversé dont le creux reçoit l'appui-tête
+    horse = [(0.205, 1.20)]
+    horse += [(0.205 - 0.075 + 0.075 * cos(rad(a)), 1.465 + 0.075 * sin(rad(a))) for a in range(0, 91, 15)]
+    horse += [(-0.13 - 0.075 * sin(rad(a)), 1.465 + 0.075 * cos(rad(a))) for a in range(0, 91, 15)][1:]
+    horse += [(-0.205, 1.20), (-0.125, 1.20)]
+    horse += [(-0.125 + 0.04 - 0.04 * cos(rad(a)), 1.43 + 0.04 * sin(rad(a))) for a in range(0, 91, 15)]
+    horse += [(0.085 + 0.04 * sin(rad(a)), 1.43 + 0.04 * cos(rad(a))) for a in range(0, 91, 15)][1:]
+    horse += [(0.125, 1.20)]
+    # le bras, vu de profil : il quitte le fer à cheval, passe sur l'épaule et descend sur la poitrine
+    arm = thick_path([(p.x, p.y) for p in fillet([(0.06, 1.42), (0.24, 1.33), (0.35, 1.12), (0.38, 0.90)], 0.09)], 0.11)
     for yb in ROWS:
         for sx in SEAT_X:
             m = seat_frame(sx, yb)
-            # Vrai wagon (photos du Carolina Cyclone) : une coque orange, et devant elle le gros
-            # rembourrage noir du harnais d'épaule ; vu de l'avant, le noir domine, coiffé d'orange.
-            # mesuré sur la planche côte à côte : les sièges dépassent de la paroi d'environ 0,4 × la paroi
-            # vrai train : une coque orange haute, à oreilles d'appui-tête, visible de face autour du harnais
-            plate_y(bm_o, rounded(-0.215, 0.215, 0.62, 1.36, 0.08, 5), -0.05, 0.03, m=m)          # coque basse
-            plate_y(bm_b, rounded(-0.19, 0.19, 1.1, 1.46, 0.14, 7, 0.02), -0.06, 0.16, m=m)   # harnais en fer à cheval : coiffe l'appui-tête
+            plate_y(bm_o, back, -0.06, 0.0, m=m)                          # dos de coque
+            plate_y(bm_o, head, -0.07, 0.03, m=m)                         # appui-tête
             for s in (-1, 1):
-                plate_y(bm_b, rounded(s * 0.17 - 0.025, s * 0.17 + 0.025, 0.66, 1.0, 0.02, 3), 0.05, 0.17, m=m)
-            box(bm_b, (sx - 0.17, yb + 0.1, 0.63), (sx + 0.17, yb + 0.5, 0.71))                   # assise
-            box(bm_i, (sx - 0.22, yb + 0.06, FLOOR_Z + 0.02), (sx + 0.22, yb + 0.5, 0.63))          # socle
-            # harnais : un arceau en U renversé, détaché du dossier (un vide entre les deux) :
-            # deux montants plats qui partent du haut du dossier, avancent, puis descendent
-            arm = thick_path([(p.y, p.z) for p in fillet([(0, 0.1, 1.38), (0, 0.22, 1.32), (0, 0.27, 1.05), (0, 0.3, 0.84)], 0.07)], 0.12)   # bras rembourrés
-            for s in (-1, 1):
-                x = sx + s * 0.185
-                plate_x(bm_r, [(yb + a, b) for a, b in arm], x - 0.026, x + 0.026)
-                # poignée en fil, de chaque côté, qui dépasse au-dessus de la paroi
-                xo = x + s * 0.03
-                continue
-                tube(bm_r, fillet([(xo, yb + 0.06, 1.33), (xo + s * reach, yb + 0.06, 1.33), (xo + s * reach, yb + 0.28, 1.33), (xo, yb + 0.28, 1.33)], 0.025), 0.016, 8)   # cadre horizontal
-            box(bm_r, (sx - 0.23, yb + 0.28, 0.8), (sx + 0.23, yb + 0.4, 0.89))                     # barre ventrale
+                side_plate(bm_o, cheek, s * 0.215 - 0.03, s * 0.215, m)   # joues orange
+                side_plate(bm_r, arm, s * 0.165 - 0.035, s * 0.165 + 0.035, m)   # bras rembourrés
+            plate_y(bm_b, rounded(-0.17, 0.17, 0.72, 1.12, 0.05, 3), 0.0, 0.05, m=m)   # dossier rembourré noir
+            prism(bm_r, [m @ Vector((x, 0.03, z)) for x, z in horse], [m @ Vector((x, 0.16, z)) for x, z in horse])
+            box(bm_b, (sx - 0.18, yb + 0.06, 0.63), (sx + 0.18, yb + 0.44, 0.70))    # assise
+            box(bm_i, (sx - 0.215, yb - 0.02, FLOOR_Z + 0.02), (sx + 0.215, yb + 0.46, 0.63))   # socle
+            box(bm_r, (sx - 0.20, yb + 0.33, 0.82), (sx + 0.20, yb + 0.45, 0.92))    # barre ventrale rembourrée
+            tube(bm_r, fillet([(sx - 0.13, yb + 0.43, 0.91), (sx - 0.13, yb + 0.51, 0.95),
+                               (sx + 0.13, yb + 0.51, 0.95), (sx + 0.13, yb + 0.43, 0.91)], 0.03, 3), 0.014, 6)   # poignée
     o = new_object("SeatCaps", bm_o, [shell])
-    bevel(o, 0.004, 1, 25)
     i = new_object("SeatBases", bm_i, [interior])
-    bevel(i, 0.004, 1, 25)
     b = new_object("Seats", bm_b, [seat])
-    bevel(b, 0.01, 2, 25)
     r = new_object("Restraints", bm_r, [restraint])
-    bevel(r, 0.006, 1, 25)
+    for ob in (o, r):   # les contours concaves : triangulés proprement avant le chanfrein
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method="BEAUTY", ngon_method="EAR_CLIP")
+        bm.to_mesh(ob.data)
+        bm.free()
+    bevel(o, 0.008, 2, 25)
+    bevel(i, 0.004, 1, 25)
+    bevel(b, 0.012, 2, 25)
+    bevel(r, 0.016, 2, 25)     # rembourrage : un chanfrein généreux
     for ob in (o, i, b, r):
         sharp(ob, 35)
     return [o, i, b, r]
