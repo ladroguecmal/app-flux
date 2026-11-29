@@ -724,54 +724,70 @@ def build_coupler(mat):
 
 
 # ---------------------------------------------------------------------------
-# Le tronçon de rail : une échelle basse. Deux tubes qui se recourbent vers le
-# socle aux deux bouts ; dessous, des montants à goussets et des patins plats.
+# Le tronçon de rail : le rail tubulaire Arrow du vrai Carolina Cyclone
+# (train_on_track.jpg). Deux tubes de roulement, coupés franc ; sous l'axe,
+# une épine ronde plus grosse, plus basse que les tubes ; des traverses en C
+# espacées : un bras plat qui s'affine de l'épine vers l'extérieur et un
+# montant plat, à l'extérieur de chaque tube, qui dépasse un peu de son dessus.
+# Sous l'épine, à chaque traverse, un poteau blanc qui descend jusqu'au sol
+# (sous le socle du contrat il ne se voit que dans la vue real_track, où le sol
+# est descendu à GROUND_Z).
 
-TRACK_Y = (-1.88, 1.8)    # du dessous du bogie arrière jusqu'à l'aplomb du nez
+TRACK_Y = (-2.1, 4.55)     # le tronçon, coupé franc ; il file devant le nez comme sur la photo
+TIES = (-1.70, -0.18, 1.34, 2.86, 4.38)   # pas 1,52 m, hors des bogies (0,62 et −0,98)
+SPINE_AX = -0.235          # axe de l'épine : son dessus 3 cm sous le dessous des tubes
+SPINE_RR = 0.13            # ≈ 1,6 fois le tube de roulement (2,4 sur la photo ; le socle oblige)
+GROUND_Z = -1.40           # le sol de la vue real_track
 
 
 def build_track(mat):
     root = bpy.data.objects.new("Track", None)
     bpy.context.scene.collection.objects.link(root)
     OBJECTS.append(root)
+    post_mat = material("TrackPost", lin("#d9d9d6"), 0.7, spec=0.2)   # poteaux blancs peints
     y0, y1 = TRACK_Y
-    r = 0.2
-    bm = bmesh.new()
-    rc = 0.26
-    for x in (-RAIL_GAUGE / 2, RAIL_GAUGE / 2):
-        # coupé franc à l'arrière ; à l'avant le tube redescend en courbe jusqu'au socle
-        tube(bm, [(x, y0, 0), (x, y1, 0)], RAIL_R, 24)
-        # à chaque bout, une jambe plate en biais du bout du tube jusqu'au socle, et son pied
-        for ye, dr in ((y1, 1), (y0, -1)):
-            leg = [(ye - dr * 0.05, RAIL_R * 0.4), (ye + dr * 0.05, RAIL_R * 0.4), (ye + dr * 0.3, BASE_Z + 0.05), (ye + dr * 0.19, BASE_Z + 0.05)]
-            if dr < 0:
-                leg = leg[::-1]
-            plate_x(bm, leg, x - 0.035, x + 0.035)
-            if dr < 0:   # à l'arrière, une jambe en A : la seconde branche revient sous le tube
-                back = [(ye + 0.19, BASE_Z + 0.05), (ye + 0.3, BASE_Z + 0.05), (ye + 0.05, RAIL_R * 0.4), (ye - 0.05, RAIL_R * 0.4)]
-                plate_x(bm, [(ye - 0.06 + 0.22 - (p[0] - ye) * 0 + (p[0] - ye - 0.22) * 1 + 0.0, p[1]) for p in back], x - 0.03, x + 0.03)
-            box(bm, (x - 0.08, min(ye + dr * 0.14, ye + dr * 0.36), BASE_Z), (x + 0.08, max(ye + dr * 0.14, ye + dr * 0.36), BASE_Z + 0.05))
     g = RAIL_GAUGE / 2
-    # le tube central, au ras des pavés, qui dépasse devant
-    tube(bm, [(0, y0 + 0.05, SPINE_Z), (0, y1, SPINE_Z)], SPINE_R, 24)
-    for ye, dr in ((y1, 1), (y0, -1)):
-        tube(bm, [(-g, ye + dr * 0.17, -0.2), (g, ye + dr * 0.17, -0.2)], 0.04, 16)   # entretoise entre les deux jambes
-    for ty in (-1.5, -0.6, 0.3, 1.2):
-        for side in (-1, 1):
-            x = side * RAIL_GAUGE / 2
-            box(bm, (x - 0.06, ty - 0.02, BASE_Z), (x + 0.06, ty + 0.02, -RAIL_R + 0.012))        # montant en plaque
-            xs = x + side * (RAIL_R + 0.012)                                                       # patte plate, côté extérieur,
-            box(bm, (xs - 0.012, ty - 0.035, -RAIL_R - 0.05), (xs + 0.012, ty + 0.035, RAIL_R + 0.09))  # qui dépasse du tube
-            # gousset en trapèze, du montant au tube central
-            tri = [(x - side * 0.05, -RAIL_R - 0.01), (x - side * 0.05, BASE_Z + 0.07), (side * 0.06, BASE_Z + 0.07), (side * 0.06, SPINE_Z + SPINE_R * 0.6)]
-            a = [(px, ty - 0.02, pz) for px, pz in tri]
-            b = [(px, ty + 0.02, pz) for px, pz in tri]
-            prism(bm, a[::-1], b[::-1])   # dans le plan transversal, d'épaisseur franche
-        box(bm, (-RAIL_GAUGE / 2 - 0.08, ty - 0.11, BASE_Z), (RAIL_GAUGE / 2 + 0.08, ty + 0.11, BASE_Z + 0.075))  # pavé à plat
+    bm = bmesh.new()
+    # les deux tubes de roulement (les roues posent dessus : axe à z = 0, rayon RAIL_R)
+    for x in (-g, g):
+        tube(bm, [(x, y0, 0), (x, y1, 0)], RAIL_R, 24)
+    # l'épine
+    tube(bm, [(0, y0, SPINE_AX), (0, y1, SPINE_AX)], SPINE_RR, 32)
+    xo = g + RAIL_R            # la face intérieure du montant touche le tube
+    pt, at = 0.045, 0.035      # épaisseur du montant (en x), demi-épaisseur du bras (en y)
+    for ty in TIES:
+        # collier sur l'épine, là où les bras s'y soudent
+        tube(bm, [(0, ty - 0.07, SPINE_AX), (0, ty + 0.07, SPINE_AX)], SPINE_RR + 0.009, 32)
+        for s in (-1, 1):
+            # le bras : profil en (x, z), haut à l'épine, qui s'affine vers le montant
+            arm = [(0.06, SPINE_AX - 0.105), (xo + pt - 0.006, -0.215), (xo + pt - 0.006, -0.10), (0.06, SPINE_AX + 0.115)]
+            if s < 0:
+                arm = [(-x, z) for x, z in arm][::-1]
+            plate_y(bm, arm, ty - at, ty + at)
+            # le montant : plat, plus large le long du rail, à pans coupés en tête
+            top = RAIL_R + 0.035
+            post = [(xo, -0.215), (xo + pt, -0.215), (xo + pt, top - 0.02), (xo + pt - 0.02, top), (xo, top)]
+            if s < 0:
+                post = [(-x, z) for x, z in post][::-1]
+            plate_y(bm, post, ty - 0.065, ty + 0.065)
+            # la patte qui tient le tube contre le montant, par-dessous
+            box(bm, (min(s * (g + 0.02), s * xo), ty - 0.04, -RAIL_R - 0.025),
+                (max(s * (g + 0.02), s * xo), ty + 0.04, -RAIL_R * 0.4))
+            # le pied du montant, plus large, sur le bras
+            box(bm, (min(s * (xo - 0.02), s * (xo + pt + 0.02)), ty - 0.08, -0.25),
+                (max(s * (xo - 0.02), s * (xo + pt + 0.02)), ty + 0.08, -0.205))
+        # sous l'épine, la selle du poteau
+        box(bm, (-0.13, ty - 0.13, SPINE_AX - SPINE_RR - 0.03), (0.13, ty + 0.13, SPINE_AX - SPINE_RR * 0.6))
     o = new_object("TrackSection", bm, [mat], smooth=True)
     bevel(o, 0.006, 2, 25)
     sharp(o, 35)
     o.parent = root
+    bm = bmesh.new()
+    for ty in TIES:
+        tube(bm, [(0, ty, GROUND_Z), (0, ty, SPINE_AX - SPINE_RR - 0.03)], 0.11, 24)
+    posts = new_object("TrackPosts", bm, [post_mat], smooth=True)
+    sharp(posts, 35)
+    posts.parent = root
     return root
 
 
@@ -828,7 +844,7 @@ E = 0.0035   # les bords adoucis sur 3,5 mm
 
 # orange (247,123,1), jaune citron (225,207,0) : mesurés sur la photo par le juge de la manche 2
 COLOURS = {"orange": "#ec6a0e", "deep": "#dc5f00", "light": "#f7962a", "yellow": "#f4a500", "pin": "#c9ccd1",
-           "black": "#0c0c0e", "under": "#141416", "interior": "#b8360a", "track": "#2aa79c"}   # rail vert d'eau du vrai Carolina Cyclone
+           "black": "#0c0c0e", "under": "#141416", "interior": "#b8360a", "track": "#2e9aa5"}   # rail vert d'eau du vrai Carolina Cyclone
 
 
 def paint_livery():
@@ -921,6 +937,7 @@ VIEW = {   # œil, visée, focale (mm)
     "photo": ((2.6, 1.85, 2.0), (-0.2, -0.25, 0.42), 25),
     "real_nose": ((1.7, 0.1, 2.7), (0.0, 1.05, 0.75), 24),      # comme lead_car_nose.jpg : le nez vu d'en haut
     "real_side": ((-3.3, -0.2, 1.9), (0.0, -0.1, 0.85), 30),    # comme lead_car_seats.jpg : le flanc vu du quai
+    "real_track": ((2.5, 3.4, 1.45), (0.0, 2.1, -0.3), 28),      # comme le rail au premier plan de train_on_track.jpg
     "side": ((7.5, 0.1, 0.65), (0.0, 0.1, 0.45), 50),
     "front34": ((2.4, 4.3, 1.4), (0.0, 0.5, 0.55), 35),
     "rear34": ((-2.6, -4.6, 2.1), (0.0, -0.5, 0.7), 35),
@@ -990,6 +1007,8 @@ def shoot(cam, where, names):
         for o in bpy.data.objects:
             if o.name == "stage_wall":
                 o.hide_render = name.startswith("real_") or eye[0] < o.location.x + 0.2
+            if o.name == "stage_floor":   # real_track : le sol descend, les poteaux blancs se voient
+                o.location.z = GROUND_Z if name == "real_track" else BASE_Z
         cam.location = eye
         cam.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
